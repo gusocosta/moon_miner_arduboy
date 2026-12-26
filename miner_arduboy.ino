@@ -71,7 +71,7 @@ void update_camera() {
 }
 
 void reset_progress() {
-  player_coins = 0;
+  player_coins = 50000;
   day = 0;
   for (uint8_t i = 0; i < UP_COUNT; i++) upgrades[i] = 0;
   for (uint8_t i = 0; i < INV_TYPES; i++) inventory[i] = 0;

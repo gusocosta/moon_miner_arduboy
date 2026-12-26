@@ -39,21 +39,23 @@ const char* const upg_names[UP_COUNT] PROGMEM = {
   up_pick, up_bag, up_o2, up_boot, up_ship
 };
 
-// Precos de venda (ate 1000 -> uint16_t)
+// Precos de venda balanceados para partida de ~50 min (escala proporcional aos custos)
 const uint16_t inv_sell_price[INV_TYPES] PROGMEM = {
-  2,
-  3, 5, 8, 14, 25, 40, 65, 95, 160,
-  10, 30, 50, 80, 120, 160, 280, 420, 650, 1000
+  3,
+  6, 10, 16, 28, 45, 75, 120, 190, 300,
+  20, 35, 55, 85, 130, 190, 300, 450, 700, 1000
 };
 
+// Custos calibrados por simulacao de progressao (~48-50 min ate a nave):
+// picareta soma $73.900, mochila $67.660, oxigenio $79.540; botas inalteradas.
 const uint16_t upgrade_cost_pickaxe[9] PROGMEM = {
-  150, 500, 1200, 3000, 4500, 7000, 10000, 12000, 15000
+  150, 350, 800, 1800, 3800, 7000, 12500, 19500, 28000
 };
 const uint16_t upgrade_cost_bag[9] PROGMEM = {
-  100, 400, 1000, 2800, 4000, 6000, 9500, 11000, 13000
+  90, 220, 550, 1200, 2600, 5500, 11000, 18500, 28000
 };
 const uint16_t upgrade_cost_oxygen[9] PROGMEM = {
-  200, 600, 1500, 3500, 6000, 8500, 11000, 13500, 17000
+  110, 280, 650, 1500, 3200, 6800, 13000, 22000, 32000
 };
 const uint16_t upgrade_cost_boots[2] PROGMEM = { 600, 7500 };
 
@@ -75,9 +77,11 @@ const uint8_t metal_depths[9] PROGMEM = {
 const uint8_t gem_depths[10] PROGMEM = {
   18, 29, 43, 58, 75, 93, 108, 125, 138, 150
 };
-// Chance por bloco de cada gema na sua faixa: 0.05% ate 0.2% (escala 0..65535)
+// Chance por bloco de cada gema na sua faixa: ~1.0% ate ~2.2% (escala 0..65535).
+// Necessario porque gemas especificas (Amethyst..Diamond) sao requisito de upgrade:
+// com 0.05%-0.2% uma gema exigida poderia levar 15-30 min sozinha para aparecer.
 const uint16_t gem_chance_table[10] PROGMEM = {
-  33, 44, 55, 66, 76, 87, 98, 109, 120, 131
+  655, 983, 983, 983, 983, 1049, 1049, 1114, 1180, 1442
 };
 
 const uint16_t metal_hardness[9] PROGMEM = {
@@ -85,4 +89,19 @@ const uint16_t metal_hardness[9] PROGMEM = {
 };
 const uint16_t gem_hardness[10] PROGMEM = {
   60, 90, 140, 220, 350, 500, 750, 1100, 1600, 2500
+};
+
+// Dureza da terra por camada (10 camadas delimitadas por metal_depths):
+//   L1: y < 14 (5..13)          HP 12   (pow 1  -> 12 frames = 0,40 s)
+//   L2: y 14..23                HP 22
+//   L3: y 24..35                HP 40   (pow 1  -> 40 frames = 1,33 s  <-- referencia lvl 1 layer 3)
+//   L4: y 36..49                HP 70
+//   L5: y 50..65                HP 120
+//   L6: y 66..81                HP 200
+//   L7: y 82..97                HP 340
+//   L8: y 98..117               HP 600
+//   L9: y 118..135              HP 1300
+//   L10: y 136..159 (ultimo)    HP 3200 (pow 80 -> 40 frames = 1,33 s  <-- mesma velocidade)
+const uint16_t dirt_hardness_table[10] PROGMEM = {
+  12, 22, 40, 70, 120, 200, 340, 600, 1300, 3200
 };

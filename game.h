@@ -29,6 +29,7 @@ void menu_draw();
 
 // Telas e renderizacao (render.cpp)
 void draw_frame();
+void draw_shop();
 void update_camera();
 
 // Acoes de fluxo (miner_arduboy.ino)

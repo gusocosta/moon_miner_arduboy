@@ -57,6 +57,9 @@ const uint8_t UP_MAX_BOOTS   = 2;
 const uint8_t UP_MAX_SHIP    = 1;
 #define UPGRADE_SHIP_COST 25000UL
 
+// Mascara com os 20 bits de seen_mask (todos os minerios/gemas ja minerados 1x)
+#define ALL_MINERALS_MASK ((1UL << INV_TYPES) - 1UL)
+
 // =============================================================
 // ESTADOS DO JOGO E MENUS
 // =============================================================
@@ -140,6 +143,7 @@ extern const uint8_t  gem_depths[10] PROGMEM;
 extern const uint16_t gem_chance_table[10] PROGMEM;
 extern const uint16_t metal_hardness[9] PROGMEM;
 extern const uint16_t gem_hardness[10] PROGMEM;
+extern const uint16_t dirt_hardness_table[10] PROGMEM;
 
 // =============================================================
 // FUNCOES INLINE DE INVENTARIO E STATUS DERIVADOS
@@ -173,6 +177,28 @@ inline int8_t block_to_inv_index(uint8_t t) {
   if (t >= ore_copper && t <= ore_adamantine) return INV_METAL_BASE + (t - ore_copper);
   if (t >= gem_quartz && t <= gem_diamond) return INV_GEM_BASE + (t - gem_quartz);
   return -1;
+}
+
+// Indices em inventory[] do minerio e da gema exigidos para o proximo nivel do upgrade.
+// Niveis 1..9 de Picareta/Mochila/Oxigenio: metal nivel (1..9 = Copper..Adamantine) e
+// gema 10+nivel (11..19 = Amethyst..Diamond). Requisito verificado via seen_mask.
+inline void upgrade_requirements(uint8_t upg_id, uint8_t& ore_inv, uint8_t& gem_inv) {
+  if (upg_id == UP_BOOTS) {
+    const bool second = (upgrades[UP_BOOTS] != 0);
+    ore_inv = second ? 7 : 3;   // Platinum : Iron
+    gem_inv = second ? 17 : 13; // Emerald  : Opal
+  } else {
+    const uint8_t lvl = (uint8_t)(upgrades[upg_id] + 1);
+    ore_inv = lvl;
+    gem_inv = (uint8_t)(INV_GEM_BASE + lvl);
+  }
+}
+
+inline bool upgrade_materials_met(uint8_t upg_id) {
+  if (upg_id == UP_SHIP) return (seen_mask & ALL_MINERALS_MASK) == ALL_MINERALS_MASK;
+  uint8_t o, g;
+  upgrade_requirements(upg_id, o, g);
+  return (seen_mask & (1UL << o)) && (seen_mask & (1UL << g));
 }
 
 inline uint16_t inventory_remove(uint8_t idx, uint16_t amount) {

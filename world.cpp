@@ -132,7 +132,7 @@ block_type get_generated_block(uint8_t x, uint8_t y) {
 
   const uint32_t hb = hash_coord(x, y, map_seed ^ 0xA511E9B3UL);
 
-  // GEMAS: chance de 0.05% a 0.2% por bloco dentro da faixa de cada gema
+  // GEMAS: chance de ~1.0% a ~2.2% por bloco dentro da faixa de cada gema
   for (int8_t i = 9; i >= 0; i--) {
     if (y >= pgm_read_byte(&gem_depths[i])) {
       if ((uint16_t)(hb >> 16) < pgm_read_word(&gem_chance_table[i])) {
@@ -150,7 +150,9 @@ block_type get_generated_block(uint8_t x, uint8_t y) {
     const int16_t next_depth = (i < 8) ? pgm_read_byte(&metal_depths[i + 1]) : max_depth;
 
     const int16_t mid_lo = (i > 0) ? ((prev_depth + depth) >> 1) : 5;
-    const int16_t mid_hi = (depth + next_depth) >> 1;
+    // O metal mais profundo (Adamantine) mantem platô cheio ate o fundo do mapa,
+    // evitando uma faixa de rocha esteril (sem minerais) sob a camada do diamante.
+    const int16_t mid_hi = (i < 8) ? ((depth + next_depth) >> 1) : max_depth;
 
     if (y16 < mid_lo - BAND_EDGE_FADE || y16 >= mid_hi + BAND_EDGE_FADE) continue;
 
@@ -288,7 +290,13 @@ uint16_t get_block_hardness(int16_t x, int16_t y) {
     return pgm_read_word(&gem_hardness[type - gem_quartz]);
   }
 
-  // Dureza da terra cresce suavemente com a profundidade (11 na superficie a ~41 no fundo),
-  // sem degraus bruscos de +25 a cada faixa de metal.
-  return (uint16_t)(10 + (y >> 2));
+  // Dureza da terra por camada (10 camadas delimitadas por metal_depths, como no original).
+  // L3 = 40 HP com picareta inicial (pow 1) -> 40 golpes (1,33 s a 30 FPS);
+  // L10 = 3200 HP com picareta maxima (pow 80) -> 40 golpes (1,33 s), mesma velocidade.
+  uint8_t layer = 0;
+  for (uint8_t i = 0; i < 9; i++) {
+    if (y >= pgm_read_byte(&metal_depths[i])) layer = i + 1;
+    else break;
+  }
+  return pgm_read_word(&dirt_hardness_table[layer]);
 }

@@ -3,9 +3,7 @@
 // Menus sem array de MenuItem: guarda apenas cursor, scroll, modo e confirmacao.
 // Nomes vem de tabelas PROGMEM e strings de valores sao montadas na hora do desenho.
 
-static const char st_max[]   PROGMEM = "MAX";
-static const char st_fixed[] PROGMEM = "FIXED";
-static const char st_ok[]    PROGMEM = "ok?";
+
 
 char* u32_to_str(uint32_t v, char* buf) {
   char tmp[10];
@@ -134,6 +132,7 @@ static bool cursor_item_enabled() {
   if (menu.type != MENU_UPGRADES) return true;
   const uint8_t id = menu.cursor;
   if (upgrades[id] >= max_level_for(id)) return false;
+  if (!upgrade_materials_met(id)) return false;
   return player_coins >= upgrade_cost_for(id);
 }
 
@@ -163,13 +162,23 @@ void menu_update() {
   const bool bB = arduboy.justPressed(B_BUTTON);
 
   if (menu.mode == MMODE_BROWSE) {
-    if (bU && menu.cursor > 0) {
-      menu.cursor--;
-      clamp_menu();
-    }
-    if (bD && menu.cursor + 1 < menu.list_size) {
-      menu.cursor++;
-      clamp_menu();
+    if (menu.type == MENU_UPGRADES) {
+      // Carrossel horizontal infinito: LEFT/RIGHT circulam entre os 5 upgrades
+      if (bL && menu.list_size > 0) {
+        menu.cursor = (menu.cursor == 0) ? (uint8_t)(menu.list_size - 1) : (uint8_t)(menu.cursor - 1);
+      }
+      if (bR && menu.list_size > 0) {
+        menu.cursor = (uint8_t)((menu.cursor + 1) % menu.list_size);
+      }
+    } else {
+      if (bU && menu.cursor > 0) {
+        menu.cursor--;
+        clamp_menu();
+      }
+      if (bD && menu.cursor + 1 < menu.list_size) {
+        menu.cursor++;
+        clamp_menu();
+      }
     }
 
     if (bB) {
@@ -235,18 +244,6 @@ static void build_row_text(uint8_t idx, char* label_buf, char* value_buf) {
   label_buf[0] = '\0';
   value_buf[0] = '\0';
 
-  if (menu.type == MENU_UPGRADES) {
-    PGM_P name_p = (PGM_P)pgm_read_ptr(&upg_names[idx]);
-    copy_pgm_trunc(name_p, label_buf, 19);
-    if (upgrades[idx] >= max_level_for(idx)) {
-      copy_pgm_trunc(idx == UP_SHIP ? st_fixed : st_max, value_buf, 13);
-    } else {
-      value_buf[0] = '$';
-      u32_to_str(upgrade_cost_for(idx), value_buf + 1);
-    }
-    return;
-  }
-
   const uint8_t inv_idx = nth_non_empty_inv(idx);
   if (inv_idx == 0xFF) return;
   PGM_P name_p = (PGM_P)pgm_read_ptr(&inv_names[inv_idx]);
@@ -265,6 +262,11 @@ static void build_row_text(uint8_t idx, char* label_buf, char* value_buf) {
 }
 
 void menu_draw() {
+  if (menu.type == MENU_UPGRADES) {
+    draw_shop(); // layout dedicado em carrossel (render.cpp)
+    return;
+  }
+
   char right_buf[14];
   right_buf[0] = '\0';
 
@@ -275,7 +277,7 @@ void menu_draw() {
     char* p = u16_to_str(inventory_total(), right_buf);
     *p++ = '/';
     u16_to_str(backpack_capacity(), p);
-  } else if (menu.type == MENU_SELL || menu.type == MENU_UPGRADES) {
+  } else if (menu.type == MENU_SELL) {
     right_buf[0] = '$';
     u32_to_str(player_coins, right_buf + 1);
   }
@@ -315,14 +317,10 @@ void menu_draw() {
       build_row_text(idx, label_buf, value_buf);
 
       if (selected && menu.mode == MMODE_CONFIRM) {
-        if (menu.type == MENU_UPGRADES) {
-          copy_pgm_trunc(st_ok, value_buf, 13);
-        } else {
-          value_buf[0] = '-';
-          char* p = u16_to_str(menu.confirm_value, value_buf + 1);
-          *p++ = '+';
-          *p = '\0';
-        }
+        value_buf[0] = '-';
+        char* p = u16_to_str(menu.confirm_value, value_buf + 1);
+        *p++ = '+';
+        *p = '\0';
       }
 
       int16_t value_x = 128 - (int16_t)strlen(value_buf) * 6;
@@ -356,13 +354,9 @@ void menu_draw() {
   // Rodape (linha 7 -> y = 56)
   arduboy.setCursor(0, 56);
   if (menu.mode == MMODE_BROWSE) {
-    switch (menu.type) {
-      case MENU_INVENTORY: arduboy.print(F("[A]drop  [B]close")); break;
-      case MENU_SELL:      arduboy.print(F("[A]sell  [B]close")); break;
-      default:             arduboy.print(F("[A]buy   [B]close")); break;
-    }
+    if (menu.type == MENU_INVENTORY) arduboy.print(F("[A]drop  [B]close"));
+    else arduboy.print(F("[A]sell  [B]close"));
   } else {
-    if (menu.type == MENU_UPGRADES) arduboy.print(F("[A]yes  [B]no"));
-    else arduboy.print(F("< >qty [A]ok [B]no"));
+    arduboy.print(F("< >qty [A]ok [B]no"));
   }
 }

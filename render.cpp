@@ -266,7 +266,7 @@ static void draw_gameover() {
 static void draw_win() {
   arduboy.clear();
 
-  // Scroll infinito das estrelas: 1 frame a cada 2 s (2 px por passo, ciclo de 128 px)
+  // Scroll infinito das estrelas: 1 frame a cada 1 s (2 px por passo, ciclo de 64 s)
   static const uint8_t star_x[20] PROGMEM = {
     3, 15, 27, 39, 51, 63, 75, 87, 99, 111,
     122, 9, 33, 57, 69, 93, 117, 21, 45, 105
@@ -275,16 +275,16 @@ static void draw_win() {
     4, 12, 7, 18, 3, 10, 15, 6, 20, 9,
     14, 25, 31, 38, 29, 35, 24, 41, 22, 33
   };
-  const uint16_t shift = (uint16_t)(((millis() / 2000UL) % 64UL) * 2UL);
+  const uint16_t shift = (uint16_t)(((millis() / 1000UL) % 64UL) * 2UL);
   for (uint8_t i = 0; i < 20; i++) {
     int16_t sx = (int16_t)pgm_read_byte(&star_x[i]) - (int16_t)shift;
     if (sx < 0) sx += 128;
     arduboy.drawPixel(sx, pgm_read_byte(&star_y[i]), WHITE);
   }
 
-  // Swing suave da nave: tabela senoidal de 8 passos, 1 frame por segundo
+  // Swing da nave: tabela senoidal de 8 passos, 1 frame a cada 0,3 s (ciclo de 2,4 s)
   static const int8_t swing_table[8] PROGMEM = {0, -1, -2, -1, 0, 1, 2, 1};
-  const int16_t swing = (int16_t)(int8_t)pgm_read_byte(&swing_table[(millis() / 1000UL) % 8UL]);
+  const int16_t swing = (int16_t)(int8_t)pgm_read_byte(&swing_table[(millis() / 300UL) % 8UL]);
   SpritesB::drawSelfMasked(48, (int16_t)(16 + swing), sp_ship_fly, 0);
 
   arduboy.setCursor(7, 44); // "Thanks for playing!" = 19 * 6 = 114 px
@@ -294,6 +294,128 @@ static void draw_win() {
     arduboy.setCursor(37, 55); // "[B] Title" = 9 * 6 = 54 px, centralizado
     arduboy.print(F("[B] Title"));
   }
+}
+
+// =============================================================
+// NOVO SHOP: carrossel horizontal infinito + requisitos de descoberta
+// =============================================================
+static const uint8_t* const shop_icons[UP_COUNT] PROGMEM = {
+  sp_shop_pickaxe, // UP_PICKAXE
+  sp_shop_bag,     // UP_BAG
+  sp_shop_o2,      // UP_OXYGEN
+  sp_shop_boots,   // UP_BOOTS
+  sp_shop_fix      // UP_SHIP
+};
+
+static uint8_t shop_max_level(uint8_t id) {
+  switch (id) {
+    case UP_PICKAXE: return UP_MAX_PICKAXE;
+    case UP_BAG:     return UP_MAX_BAG;
+    case UP_OXYGEN:  return UP_MAX_OXYGEN;
+    case UP_BOOTS:   return UP_MAX_BOOTS;
+    default:         return UP_MAX_SHIP;
+  }
+}
+
+static uint32_t shop_upgrade_cost(uint8_t id) {
+  switch (id) {
+    case UP_PICKAXE: return pgm_read_word(&upgrade_cost_pickaxe[upgrades[UP_PICKAXE]]);
+    case UP_BAG:     return pgm_read_word(&upgrade_cost_bag[upgrades[UP_BAG]]);
+    case UP_OXYGEN:  return pgm_read_word(&upgrade_cost_oxygen[upgrades[UP_OXYGEN]]);
+    case UP_BOOTS:   return pgm_read_word(&upgrade_cost_boots[upgrades[UP_BOOTS]]);
+    default:         return UPGRADE_SHIP_COST;
+  }
+}
+
+// Slot 10x10 em (bx, by): icone do minerio dentro; quando ja minerado (seen_mask),
+// ganha moldura dupla (borda de 2 px, extensao 12x12) indicando requisito cumprido.
+static void draw_req_slot(int16_t bx, int16_t by, uint8_t inv_idx) {
+  arduboy.drawRect(bx, by, 10, 10, WHITE);
+  SpritesB::drawSelfMasked(bx + 1, by + 1, block_sprite(inv_index_to_block(inv_idx)), 0);
+  if (seen_mask & (1UL << inv_idx)) {
+    arduboy.drawRect(bx - 1, by - 1, 12, 12, WHITE);
+  }
+}
+
+void draw_shop() {
+  arduboy.clear();
+
+  // 1) Barra de topo convencional: "SHOP" a esquerda, "$coins" a direita
+  arduboy.fillRect(0, 0, 128, 8, WHITE);
+  arduboy.setTextColor(BLACK);
+  arduboy.setTextBackground(WHITE);
+  arduboy.setCursor(2, 0);
+  arduboy.print(F("SHOP"));
+
+  char pbuf[12];
+  pbuf[0] = '$';
+  u32_to_str(player_coins, pbuf + 1);
+  arduboy.setCursor((int16_t)(128 - (int16_t)strlen(pbuf) * 6), 0);
+  arduboy.print(pbuf);
+
+  arduboy.setTextColor(WHITE);
+  arduboy.setTextBackground(BLACK);
+
+  const uint8_t cur = menu.cursor;
+
+  // 2) Nome do item selecionado centralizado acima do icone central (y=9..15)
+  char name_buf[12];
+  PGM_P name_p = (PGM_P)pgm_read_ptr(&upg_names[cur]);
+  uint8_t nlen = 0;
+  while (nlen < 11) {
+    const char c = (char)pgm_read_byte(name_p + nlen);
+    if (c == '\0') break;
+    name_buf[nlen++] = c;
+  }
+  name_buf[nlen] = '\0';
+  arduboy.setCursor((int16_t)((128 - (int16_t)nlen * 6) / 2), 8);
+  arduboy.print(name_buf);
+
+  // 3) Carrossel infinito: vizinho esquerdo (16), selecionado (56), vizinho direito (96)
+  const uint8_t left_i  = (cur == 0) ? (uint8_t)(UP_COUNT - 1) : (uint8_t)(cur - 1);
+  const uint8_t right_i = (uint8_t)((cur + 1) % UP_COUNT);
+  SpritesB::drawSelfMasked(16, 17, (const uint8_t*)pgm_read_ptr(&shop_icons[left_i]), 0);
+  SpritesB::drawSelfMasked(56, 17, (const uint8_t*)pgm_read_ptr(&shop_icons[cur]), 0);
+  SpritesB::drawSelfMasked(96, 17, (const uint8_t*)pgm_read_ptr(&shop_icons[right_i]), 0);
+  SpritesB::drawSelfMasked(44, 21, sp_shop_arrow_l, 0);
+  SpritesB::drawSelfMasked(80, 21, sp_shop_arrow_r, 0);
+
+  // 4) Preco do upgrade centralizado abaixo dos icones (invertido no modo confirmar)
+  if (upgrades[cur] >= shop_max_level(cur)) {
+    strcpy_P(pbuf, (cur == UP_SHIP) ? PSTR("FIXED") : PSTR("MAX"));
+  } else {
+    pbuf[0] = '$';
+    u32_to_str(shop_upgrade_cost(cur), pbuf + 1);
+  }
+  const int16_t pw = (int16_t)strlen(pbuf) * 6;
+  const int16_t px = (int16_t)((128 - pw) / 2);
+  if (menu.mode == MMODE_CONFIRM) {
+    arduboy.fillRect(px - 2, 33, pw + 4, 8, WHITE);
+    arduboy.setTextColor(BLACK);
+    arduboy.setTextBackground(WHITE);
+  }
+  arduboy.setCursor(px, 34);
+  arduboy.print(pbuf);
+  arduboy.setTextColor(WHITE);
+  arduboy.setTextBackground(BLACK);
+
+  // 5) "Needs:" + 2 slots (ou a frase especial no Fix Ship)
+  if (cur == UP_SHIP) {
+    arduboy.setCursor(10, 45); // "Needs all minerals" = 18*6 = 108 px, centralizado
+    arduboy.print(F("Needs all minerals"));
+  } else {
+    uint8_t ore_i, gem_i;
+    upgrade_requirements(cur, ore_i, gem_i);
+    arduboy.setCursor(28, 45);
+    arduboy.print(F("Needs:"));
+    draw_req_slot(73, 44, ore_i);
+    draw_req_slot(90, 44, gem_i);
+  }
+
+  // 6) Rodape convencional
+  arduboy.setCursor(0, 56);
+  if (menu.mode == MMODE_BROWSE) arduboy.print(F("[A]buy   [B]close"));
+  else arduboy.print(F("[A]yes  [B]no"));
 }
 
 void draw_frame() {
