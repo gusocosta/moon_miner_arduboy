@@ -40,6 +40,34 @@ static void drawText3x3_P(int16_t x, int16_t y, PGM_P text) {
   }
 }
 
+static void draw_one_hint(int16_t x, PGM_P lbl, bool is_b) {
+  SpritesB::drawSelfMasked(x, 55, is_b ? sp_bt_b : sp_bt_a, 0);
+  char buf[16];
+  uint8_t n = 0;
+  while (n < 15) {
+    const char c = (char)pgm_read_byte(lbl + n);
+    if (c == '\0') break;
+    buf[n++] = c;
+  }
+  buf[n] = '\0';
+  arduboy.setCursor((int16_t)(x + 10), 55);
+  arduboy.print(buf);
+}
+
+void draw_button_footer(PGM_P lbl1, bool b1_is_b, PGM_P lbl2, bool b2_is_b) {
+  arduboy.setTextColor(WHITE);
+  arduboy.setTextBackground(BLACK);
+  const int16_t w1 = (int16_t)(10 + strlen_P(lbl1) * 6);
+  if (lbl2 == nullptr) {
+    const int16_t x1 = (int16_t)((128 - w1) / 2); // 1 indicacao: centralizada (centro x=64)
+    draw_one_hint(x1, lbl1, b1_is_b);
+  } else {
+    const int16_t w2 = (int16_t)(10 + strlen_P(lbl2) * 6);
+    draw_one_hint((int16_t)(32 - w1 / 2), lbl1, b1_is_b);
+    draw_one_hint((int16_t)(96 - w2 / 2), lbl2, b2_is_b);
+  }
+}
+
 static const uint8_t* block_sprite(block_type t) {
   if (t == coal) return sp_coal;
   if (t >= ore_copper && t <= ore_adamantine) {
@@ -291,8 +319,101 @@ static void draw_win() {
   arduboy.print(F("Thanks for playing!"));
 
   if (millis() - win_start_time >= 3000UL) {
-    arduboy.setCursor(37, 55); // "[B] Title" = 9 * 6 = 54 px, centralizado
-    arduboy.print(F("[B] Title"));
+    draw_button_footer(PSTR("Title"), true, nullptr, false); // 1 indicacao centralizada
+  }
+}
+
+// Textos do prologo (verbatim, quebrados em ate 20 caracteres por linha).
+// Caixa tem 4 linhas: slide 1 = passo 1, slide 2 = passo 2,
+// slide 3 = passos 3 e 4 (sub-pagina), slide 4 = passo 5.
+static const char pr_0_0[] PROGMEM = "During my mission to";
+static const char pr_0_1[] PROGMEM = "explore the galaxy,";
+static const char pr_0_2[] PROGMEM = "my ship sustained";
+static const char pr_0_3[] PROGMEM = "severe damage.";
+
+static const char pr_1_0[] PROGMEM = "With great effort,";
+static const char pr_1_1[] PROGMEM = "my scanners located";
+static const char pr_1_2[] PROGMEM = "this strange,";
+static const char pr_1_3[] PROGMEM = "resource-rich moon.";
+
+static const char pr_2_0[] PROGMEM = "I believe that by";
+static const char pr_2_1[] PROGMEM = "selling these";
+static const char pr_2_2[] PROGMEM = "resources to the";
+static const char pr_2_3[] PROGMEM = "local community, I";
+
+static const char pr_3_0[] PROGMEM = "can raise the funds";
+static const char pr_3_1[] PROGMEM = "needed to repair my";
+static const char pr_3_2[] PROGMEM = "ship and continue my";
+static const char pr_3_3[] PROGMEM = "journey.";
+
+static const char pr_4_0[] PROGMEM = "May luck be on my";
+static const char pr_4_1[] PROGMEM = "side.";
+static const char pr_empty[] PROGMEM = "";
+
+static const char* const prologue_text[5][4] PROGMEM = {
+  { pr_0_0, pr_0_1, pr_0_2, pr_0_3 },
+  { pr_1_0, pr_1_1, pr_1_2, pr_1_3 },
+  { pr_2_0, pr_2_1, pr_2_2, pr_2_3 },
+  { pr_3_0, pr_3_1, pr_3_2, pr_3_3 },
+  { pr_4_0, pr_4_1, pr_empty, pr_empty }
+};
+
+static void draw_prologue() {
+  arduboy.clear();
+  if (prologue_step == 0) return; // 0,3 s de tela totalmente preta
+
+  if (prologue_step == 1) {
+    static const uint8_t sx[12] PROGMEM = {3, 14, 28, 38, 89, 103, 118, 123, 96, 9, 112, 34};
+    static const uint8_t sy[12] PROGMEM = {5, 21, 4, 22, 5, 18, 9, 2, 25, 24, 3, 15};
+    for (uint8_t i = 0; i < 12; i++) {
+      arduboy.drawPixel(pgm_read_byte(&sx[i]), pgm_read_byte(&sy[i]), WHITE);
+    }
+    // Nave sem pezinhos (32x22) centralizada horizontalmente; explosao relativa (-31, -9)
+    const int16_t ship_x = (128 - 32) / 2; // 48
+    const int16_t ship_y = 8;
+    SpritesB::drawSelfMasked(ship_x, ship_y, sp_ship_fly, 0);
+    SpritesB::drawSelfMasked(ship_x - 31, ship_y - 9, sp_prologue_1, 0);
+  } else if (prologue_step == 2) {
+    static const uint8_t sx[10] PROGMEM = {4, 15, 27, 42, 52, 9, 22, 35, 47, 3};
+    static const uint8_t sy[10] PROGMEM = {4, 15, 6, 19, 3, 24, 25, 12, 10, 14};
+    for (uint8_t i = 0; i < 10; i++) {
+      arduboy.drawPixel(pgm_read_byte(&sx[i]), pgm_read_byte(&sy[i]), WHITE);
+    }
+    // Lua (59x35) iniciando em x=60
+    SpritesB::drawSelfMasked(60, -4, sp_prologue_2, 0);
+  } else if (prologue_step == 3 || prologue_step == 4) {
+    // Picareta/rocha (66x39) centralizada horizontalmente: (128-66)/2 = 31
+    SpritesB::drawSelfMasked(31, -8, sp_prologue_3, 0);
+  } else if (prologue_step == 5) {
+    // Jogador (8x8) centralizado na area livre acima da caixa (y = 0..27)
+    SpritesB::drawSelfMasked((128 - 8) / 2, (28 - 8) / 2, sp_player, 0);
+  }
+
+  // Caixa de dialogo de 4 linhas com borda simples (y = 28..63)
+  arduboy.fillRect(0, 28, 128, 36, BLACK);
+  arduboy.drawRect(0, 28, 128, 36, WHITE);
+
+  const uint8_t page = (uint8_t)(prologue_step - 1);
+  char lbuf[22];
+  for (uint8_t line = 0; line < 4; line++) {
+    PGM_P lp = (PGM_P)pgm_read_ptr(&prologue_text[page][line]);
+    uint8_t n = 0;
+    while (n < 20) {
+      const char c = (char)pgm_read_byte(lp + n);
+      if (c == '\0') break;
+      lbuf[n++] = c;
+    }
+    lbuf[n] = '\0';
+    if (n > 0) {
+      arduboy.setCursor(4, (int16_t)(30 + line * 8));
+      arduboy.print(lbuf);
+    }
+  }
+
+  // Marcador discreto indicando que o slide 3 tem continuacao na proxima tela
+  if (prologue_step == 3) {
+    arduboy.drawLine(121, 59, 121, 61, WHITE);
+    arduboy.drawPixel(122, 60, WHITE);
   }
 }
 
@@ -368,8 +489,22 @@ void draw_shop() {
     name_buf[nlen++] = c;
   }
   name_buf[nlen] = '\0';
-  arduboy.setCursor((int16_t)((128 - (int16_t)nlen * 6) / 2), 8);
-  arduboy.print(name_buf);
+
+  // Nome + nivel atual ("lvl 1".., virando "lvl max" ao atingir o nivel maximo de 9)
+  char full_name[24];
+  strcpy(full_name, name_buf);
+  if (cur != UP_SHIP) {
+    strcat_P(full_name, PSTR(" lvl "));
+    const uint8_t lvl_num = (uint8_t)(upgrades[cur] + 1);
+    if (lvl_num >= shop_max_level(cur)) {
+      strcat_P(full_name, PSTR("max"));
+    } else {
+      u16_to_str(lvl_num, full_name + strlen(full_name));
+    }
+  }
+  const uint8_t full_len = (uint8_t)strlen(full_name);
+  arduboy.setCursor((int16_t)((128 - (int16_t)full_len * 6) / 2), 8);
+  arduboy.print(full_name);
 
   // 3) Carrossel infinito: vizinho esquerdo (16), selecionado (56), vizinho direito (96)
   const uint8_t left_i  = (cur == 0) ? (uint8_t)(UP_COUNT - 1) : (uint8_t)(cur - 1);
@@ -406,16 +541,15 @@ void draw_shop() {
   } else {
     uint8_t ore_i, gem_i;
     upgrade_requirements(cur, ore_i, gem_i);
-    arduboy.setCursor(28, 45);
+    arduboy.setCursor(17, 45);
     arduboy.print(F("Needs:"));
-    draw_req_slot(73, 44, ore_i);
-    draw_req_slot(90, 44, gem_i);
+    draw_req_slot(53, 44, ore_i);
+    draw_req_slot(66, 44, gem_i);
   }
 
-  // 6) Rodape convencional
-  arduboy.setCursor(0, 56);
-  if (menu.mode == MMODE_BROWSE) arduboy.print(F("[A]buy   [B]close"));
-  else arduboy.print(F("[A]yes  [B]no"));
+  // 6) Rodape com icones de botao (centros x=32 e x=96)
+  if (menu.mode == MMODE_BROWSE) draw_button_footer(PSTR("buy"), false, PSTR("close"), true);
+  else draw_button_footer(PSTR("yes"), false, PSTR("no"), true);
 }
 
 void draw_frame() {
@@ -425,6 +559,7 @@ void draw_frame() {
     case state_base_interior:   draw_base(); break;
     case state_gameover:        draw_gameover(); break;
     case state_win:             draw_win(); break;
+    case state_prologue:        draw_prologue(); break;
     case state_inventory:
     case state_shop_sell:
     case state_shop_upgrades:   menu_draw(); break;

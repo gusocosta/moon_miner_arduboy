@@ -30,6 +30,9 @@ void menu_draw();
 // Telas e renderizacao (render.cpp)
 void draw_frame();
 void draw_shop();
+// Rodape com icones de botao (8x8) + texto: 2 dicas centradas em x=32 e x=96,
+// ou 1 unica dica centralizada em x=64 quando lbl2 == nullptr.
+void draw_button_footer(PGM_P lbl1, bool b1_is_b, PGM_P lbl2, bool b2_is_b);
 void update_camera();
 
 // Acoes de fluxo (miner_arduboy.ino)

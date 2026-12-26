@@ -71,7 +71,8 @@ enum game_state : uint8_t {
   state_shop_sell,
   state_shop_upgrades,
   state_win,
-  state_gameover
+  state_gameover,
+  state_prologue
 };
 
 enum MenuType : uint8_t { MENU_INVENTORY, MENU_SELL, MENU_UPGRADES };
@@ -120,6 +121,7 @@ extern MenuState menu;
 extern uint8_t  current_state;
 extern uint8_t  base_player_x;
 extern uint32_t win_start_time;
+extern uint8_t  prologue_step;
 
 // =============================================================
 // TABELAS EM FLASH (definidas em data.cpp)
@@ -181,7 +183,7 @@ inline int8_t block_to_inv_index(uint8_t t) {
 
 // Indices em inventory[] do minerio e da gema exigidos para o proximo nivel do upgrade.
 // Niveis 1..9 de Picareta/Mochila/Oxigenio: metal nivel (1..9 = Copper..Adamantine) e
-// gema 10+nivel (11..19 = Amethyst..Diamond). Requisito verificado via seen_mask.
+// gema (10+nivel-1 -> 10..18 = Quartz..Jade). Requisito verificado via seen_mask.
 inline void upgrade_requirements(uint8_t upg_id, uint8_t& ore_inv, uint8_t& gem_inv) {
   if (upg_id == UP_BOOTS) {
     const bool second = (upgrades[UP_BOOTS] != 0);
@@ -190,7 +192,7 @@ inline void upgrade_requirements(uint8_t upg_id, uint8_t& ore_inv, uint8_t& gem_
   } else {
     const uint8_t lvl = (uint8_t)(upgrades[upg_id] + 1);
     ore_inv = lvl;
-    gem_inv = (uint8_t)(INV_GEM_BASE + lvl);
+    gem_inv = (uint8_t)(INV_GEM_BASE + lvl - 1);
   }
 }
 

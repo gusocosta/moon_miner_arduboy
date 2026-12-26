@@ -351,12 +351,11 @@ void menu_draw() {
     }
   }
 
-  // Rodape (linha 7 -> y = 56)
-  arduboy.setCursor(0, 56);
+  // Rodape com icones de botao: centros em x=32 e x=96
   if (menu.mode == MMODE_BROWSE) {
-    if (menu.type == MENU_INVENTORY) arduboy.print(F("[A]drop  [B]close"));
-    else arduboy.print(F("[A]sell  [B]close"));
+    if (menu.type == MENU_INVENTORY) draw_button_footer(PSTR("drop"), false, PSTR("close"), true);
+    else draw_button_footer(PSTR("sell"), false, PSTR("close"), true);
   } else {
-    arduboy.print(F("< >qty [A]ok [B]no"));
+    draw_button_footer(PSTR("ok"), false, PSTR("no"), true);
   }
 }

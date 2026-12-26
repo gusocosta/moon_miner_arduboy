@@ -127,7 +127,8 @@ static bool vein_at(uint8_t bx, uint8_t by, uint8_t chance8,
 }
 
 block_type get_generated_block(uint8_t x, uint8_t y) {
-  if (x == 0 || x == map_width - 1 || y >= max_depth) return bedrock;
+  // y = max_depth - 1 (linha 159) tambem e bedrock visivel indicando o fundo da mina
+  if (x == 0 || x == map_width - 1 || y >= max_depth - 1) return bedrock;
   if (y <= 4) return air;
 
   const uint32_t hb = hash_coord(x, y, map_seed ^ 0xA511E9B3UL);

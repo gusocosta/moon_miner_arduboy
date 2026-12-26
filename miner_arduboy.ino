@@ -30,12 +30,14 @@ MenuState menu = {};
 uint8_t  current_state = state_title;
 uint8_t  base_player_x = 50;
 uint32_t win_start_time = 0;
+uint8_t  prologue_step = 0;
 
 #if MINI_MINER_NO_USB
 ARDUBOY_NO_USB
 #endif
 
 static uint32_t last_oxygen_tick = 0;
+static uint32_t prologue_start_ms = 0;
 static uint16_t min_sp_seen = 0xFFFF;
 
 // Monitor de pilha sem asm inline: endereco de uma variavel local aproxima o topo
@@ -71,7 +73,7 @@ void update_camera() {
 }
 
 void reset_progress() {
-  player_coins = 50000;
+  player_coins = 0;
   day = 0;
   for (uint8_t i = 0; i < UP_COUNT; i++) upgrades[i] = 0;
   for (uint8_t i = 0; i < INV_TYPES; i++) inventory[i] = 0;
@@ -132,7 +134,23 @@ void go_to_base() {
 // =============================================================
 static void update_title() {
   if (arduboy.justPressed(A_BUTTON)) {
-    start_new_game();
+    prologue_step = 0; // 0 = tela preta de 0,3 s antes do slide 1
+    prologue_start_ms = millis();
+    current_state = state_prologue;
+  }
+}
+
+// Passo 0: 0,3 s de tela preta. Passos 1..5: telas de texto (4 slides; slide 3 tem 2 partes).
+// A ou B avanca um passo de cada vez; apos o passo 5 inicia a partida na base.
+static void update_prologue() {
+  const uint32_t now = millis();
+  if (prologue_step == 0) {
+    if (now - prologue_start_ms >= 300UL) prologue_step = 1;
+    return;
+  }
+  if (arduboy.justPressed(A_BUTTON) || arduboy.justPressed(B_BUTTON)) {
+    prologue_step++;
+    if (prologue_step > 5) start_new_game();
   }
 }
 
@@ -323,6 +341,7 @@ void loop() {
 
   switch (current_state) {
     case state_title:           update_title(); break;
+    case state_prologue:        update_prologue(); break;
     case state_inventory:
     case state_shop_sell:
     case state_shop_upgrades:   menu_update(); break;
@@ -356,9 +375,12 @@ void loop() {
       if (gy == PORTAL_2_Y) portal_flags |= PF_PORTAL_2;
     }
 
-    // Oxigenio: 1 unidade por segundo
+    // Oxigenio: perda 10% mais rapida no nivel 1 (1 unidade / 909 ms) e 30% mais rapida
+    // no nivel 9/maximo (1 unidade / 769 ms), variacao proporcional nos niveis intermediarios.
+    // Taxa = (99 + 2*u)/90 unidades/s -> intervalo em ms = 90000 / (99 + 2*u).
+    const uint32_t o2_interval = 90000UL / (99UL + 2UL * upgrades[UP_OXYGEN]);
     const uint32_t now = millis();
-    if (now - last_oxygen_tick >= 1000UL) {
+    if (now - last_oxygen_tick >= o2_interval) {
       last_oxygen_tick = now;
       if (miner.oxygen > 0) miner.oxygen--;
       if (miner.oxygen == 0) {

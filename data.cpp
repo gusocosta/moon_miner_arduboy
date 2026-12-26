@@ -39,11 +39,11 @@ const char* const upg_names[UP_COUNT] PROGMEM = {
   up_pick, up_bag, up_o2, up_boot, up_ship
 };
 
-// Precos de venda balanceados para partida de ~50 min (escala proporcional aos custos)
+// Precos de venda com reducao de 10% sobre a tabela anterior (inteiro truncado: v*9/10)
 const uint16_t inv_sell_price[INV_TYPES] PROGMEM = {
-  3,
-  6, 10, 16, 28, 45, 75, 120, 190, 300,
-  20, 35, 55, 85, 130, 190, 300, 450, 700, 1000
+  2,
+  5, 9, 14, 25, 40, 67, 108, 171, 270,
+  18, 31, 49, 76, 117, 171, 270, 405, 630, 900
 };
 
 // Custos calibrados por simulacao de progressao (~48-50 min ate a nave):
