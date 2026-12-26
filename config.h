@@ -1,0 +1,187 @@
+#ifndef CONFIG_H
+#define CONFIG_H
+
+#include <Arduino.h>
+#include <avr/pgmspace.h>
+
+// =============================================================
+// TELA E MAPA (port Arduboy: 48 x 128 blocos)
+// =============================================================
+#define block_size    8
+#define screen_width  128
+#define screen_height 64
+#define map_width     48
+#define max_depth     160
+#define MINED_BITS_BYTES (map_width * max_depth / 8)
+
+static_assert(map_width % 8 == 0, "map_width precisa ser multiplo de 8 para o bitset");
+
+const uint8_t PORTAL_X   = map_width / 2; // 24
+const uint8_t PORTAL_1_Y = 40;            // 25% da profundidade (40/160)
+const uint8_t PORTAL_2_Y = 120;           // 75% da profundidade (120/160)
+
+// Flags em portal_flags
+#define PF_PORTAL_1 0x01
+#define PF_PORTAL_2 0x02
+
+// =============================================================
+// TIPOS DE BLOCO E INVENTARIO
+// 20 tipos coletaveis: indice 0 = carvao, 1..9 = metais, 10..19 = gemas
+// =============================================================
+enum block_type : uint8_t {
+  air = 0, dirt = 1, coal = 2, bedrock = 99,
+  ore_copper = 10, ore_bronze, ore_iron, ore_steel, ore_titanium,
+  ore_tungsten, ore_platinum, ore_mithril, ore_adamantine,
+  gem_quartz = 20, gem_amethyst, gem_topaz, gem_opal, gem_aquamarine,
+  gem_sapphire, gem_ruby, gem_emerald, gem_jade, gem_diamond
+};
+
+#define INV_COAL       0
+#define INV_METAL_BASE 1
+#define INV_GEM_BASE   10
+#define INV_TYPES      20
+
+// Upgrades: indices no array upgrades[5]
+#define UP_PICKAXE 0
+#define UP_BAG     1
+#define UP_OXYGEN  2
+#define UP_BOOTS   3
+#define UP_SHIP    4
+#define UP_COUNT   5
+
+// Numero maximo de niveis comprados por upgrade (nivel inicial = 0)
+const uint8_t UP_MAX_PICKAXE = 9;
+const uint8_t UP_MAX_BAG     = 9;
+const uint8_t UP_MAX_OXYGEN  = 9;
+const uint8_t UP_MAX_BOOTS   = 2;
+const uint8_t UP_MAX_SHIP    = 1;
+#define UPGRADE_SHIP_COST 25000UL
+
+// =============================================================
+// ESTADOS DO JOGO E MENUS
+// =============================================================
+enum game_state : uint8_t {
+  state_title,
+  state_menu_main,
+  state_gameplay,
+  state_base_interior,
+  state_inventory,
+  state_shop_sell,
+  state_shop_upgrades,
+  state_win,
+  state_gameover
+};
+
+enum MenuType : uint8_t { MENU_INVENTORY, MENU_SELL, MENU_UPGRADES, MENU_MAIN };
+enum MenuMode : uint8_t { MMODE_BROWSE, MMODE_CONFIRM };
+
+#define MENU_VISIBLE_ROWS 5
+
+// Flags do jogador
+#define PF_MOVING 0x01
+#define PF_MINING 0x02
+
+struct PlayerData {
+  uint16_t x, y;               // posicao em subpixels (8 subpixels = 1 pixel)
+  uint16_t target_x, target_y; // destino em subpixels
+  uint16_t health;             // vida restante do bloco minerado
+  uint16_t oxygen;             // segundos de oxigenio restantes
+  uint8_t flags;               // PF_MOVING | PF_MINING
+  uint8_t mining_x, mining_y;  // coordenadas do bloco em mineracao
+  int8_t shake_x, shake_y;     // deslocamento visual de shake (px)
+};
+
+struct MenuState {
+  uint8_t type;
+  uint8_t mode;
+  uint8_t cursor;
+  uint8_t scroll;
+  uint8_t list_size;
+  uint8_t confirm_value;
+  uint8_t confirm_max;
+};
+
+// =============================================================
+// GLOBAIS (definidos em miner_arduboy.ino)
+// =============================================================
+extern uint8_t  mined_bits[MINED_BITS_BYTES];
+extern uint8_t  portal_flags;
+extern uint32_t map_seed;
+extern int16_t  camera_x, camera_y;
+extern uint32_t player_coins;
+extern uint16_t day;
+extern uint8_t  upgrades[UP_COUNT];
+extern uint8_t  inventory[INV_TYPES];
+extern uint32_t seen_mask;
+extern PlayerData miner;
+extern MenuState menu;
+extern uint8_t  current_state;
+extern uint8_t  base_player_x;
+extern uint8_t  save_state_time;
+
+// =============================================================
+// TABELAS EM FLASH (definidas em data.cpp)
+// =============================================================
+extern const uint16_t inv_sell_price[INV_TYPES] PROGMEM;
+extern const char* const inv_names[INV_TYPES] PROGMEM;
+extern const char* const upg_names[UP_COUNT] PROGMEM;
+
+extern const uint16_t upgrade_cost_pickaxe[9] PROGMEM;
+extern const uint16_t upgrade_cost_bag[9] PROGMEM;
+extern const uint16_t upgrade_cost_oxygen[9] PROGMEM;
+extern const uint16_t upgrade_cost_boots[2] PROGMEM;
+
+extern const uint8_t  bag_capacity_table[10] PROGMEM;
+extern const uint16_t oxygen_max_table[10] PROGMEM;
+extern const uint8_t  speed_sub_table[3] PROGMEM;
+extern const uint8_t  pickaxe_power_table[10] PROGMEM;
+
+extern const uint8_t  metal_depths[9] PROGMEM;
+extern const uint8_t  gem_depths[10] PROGMEM;
+extern const uint16_t gem_chance_table[10] PROGMEM;
+extern const uint16_t metal_hardness[9] PROGMEM;
+extern const uint16_t gem_hardness[10] PROGMEM;
+
+// =============================================================
+// FUNCOES INLINE DE INVENTARIO E STATUS DERIVADOS
+// Atributos derivados sao lidos direto das tabelas: sem copias
+// dessincronizadas de picareta, velocidade, mochila ou oxigenio maximo.
+// =============================================================
+inline uint8_t backpack_capacity() {
+  return pgm_read_byte(&bag_capacity_table[upgrades[UP_BAG]]);
+}
+
+inline uint16_t max_oxygen_value() {
+  return pgm_read_word(&oxygen_max_table[upgrades[UP_OXYGEN]]);
+}
+
+inline uint8_t current_pickaxe_power() {
+  return pgm_read_byte(&pickaxe_power_table[upgrades[UP_PICKAXE]]);
+}
+
+inline uint16_t inventory_total() {
+  uint16_t total = 0;
+  for (uint8_t i = 0; i < INV_TYPES; i++) total += inventory[i];
+  return total;
+}
+
+inline bool inventory_has_space() {
+  return inventory_total() < backpack_capacity();
+}
+
+inline int8_t block_to_inv_index(uint8_t t) {
+  if (t == coal) return INV_COAL;
+  if (t >= ore_copper && t <= ore_adamantine) return INV_METAL_BASE + (t - ore_copper);
+  if (t >= gem_quartz && t <= gem_diamond) return INV_GEM_BASE + (t - gem_quartz);
+  return -1;
+}
+
+inline uint16_t inventory_remove(uint8_t idx, uint16_t amount) {
+  if (idx >= INV_TYPES) return 0;
+  uint16_t have = inventory[idx];
+  uint16_t removed = amount < have ? amount : have;
+  inventory[idx] = (uint8_t)(have - removed);
+  return removed;
+}
+
+#endif
