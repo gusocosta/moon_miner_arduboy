@@ -3,8 +3,6 @@
 // Menus sem array de MenuItem: guarda apenas cursor, scroll, modo e confirmacao.
 // Nomes vem de tabelas PROGMEM e strings de valores sao montadas na hora do desenho.
 
-static const char st_load[]  PROGMEM = "Load Game";
-static const char st_new[]   PROGMEM = "New Game";
 static const char st_max[]   PROGMEM = "MAX";
 static const char st_fixed[] PROGMEM = "FIXED";
 static const char st_ok[]    PROGMEM = "ok?";
@@ -76,14 +74,6 @@ static void clamp_menu() {
 static void menu_recount_inv() {
   menu.list_size = count_non_empty_inv();
   clamp_menu();
-}
-
-void menu_build_main() {
-  menu.type = MENU_MAIN;
-  menu.mode = MMODE_BROWSE;
-  menu.cursor = 0;
-  menu.scroll = 0;
-  menu.list_size = check_save_exists() ? 2 : 1;
 }
 
 void menu_build_inventory() {
@@ -159,6 +149,7 @@ static void apply_current_upgrade() {
   if (id == UP_OXYGEN) {
     miner.oxygen = max_oxygen_value(); // recarrega tanque ao melhorar
   } else if (id == UP_SHIP) {
+    win_start_time = millis();
     current_state = state_win;
   }
 }
@@ -182,9 +173,7 @@ void menu_update() {
     }
 
     if (bB) {
-      if (current_state == state_menu_main) {
-        current_state = state_title;
-      } else if (current_state == state_inventory) {
+      if (current_state == state_inventory) {
         miner.flags &= ~PF_MINING;
         current_state = state_gameplay;
       } else {
@@ -194,15 +183,6 @@ void menu_update() {
     }
 
     if (bA) {
-      if (menu.type == MENU_MAIN) {
-        if (menu.list_size == 2 && menu.cursor == 0) {
-          load_game(); // so muda de estado se o save for valido
-        } else {
-          start_new_game();
-        }
-        return;
-      }
-
       if (!cursor_item_enabled()) return;
 
       menu.mode = MMODE_CONFIRM;
@@ -255,12 +235,6 @@ static void build_row_text(uint8_t idx, char* label_buf, char* value_buf) {
   label_buf[0] = '\0';
   value_buf[0] = '\0';
 
-  if (menu.type == MENU_MAIN) {
-    if (menu.list_size == 2 && idx == 0) copy_pgm_trunc(st_load, label_buf, 19);
-    else copy_pgm_trunc(st_new, label_buf, 19);
-    return;
-  }
-
   if (menu.type == MENU_UPGRADES) {
     PGM_P name_p = (PGM_P)pgm_read_ptr(&upg_names[idx]);
     copy_pgm_trunc(name_p, label_buf, 19);
@@ -310,15 +284,10 @@ void menu_draw() {
   arduboy.setTextColor(BLACK);
   arduboy.setTextBackground(WHITE);
 
-  if (menu.type == MENU_MAIN) {
-    arduboy.setCursor((128 - 10 * 6) / 2, 0); // "Mini Miner" = 10 caracteres
-    arduboy.print(F("Mini Miner"));
-  } else {
-    arduboy.setCursor(2, 0);
-    if (menu.type == MENU_INVENTORY) arduboy.print(F("BAG"));
-    else if (menu.type == MENU_SELL) arduboy.print(F("SELL"));
-    else arduboy.print(F("SHOP"));
-  }
+  arduboy.setCursor(2, 0);
+  if (menu.type == MENU_INVENTORY) arduboy.print(F("BAG"));
+  else if (menu.type == MENU_SELL) arduboy.print(F("SELL"));
+  else arduboy.print(F("SHOP"));
 
   if (right_buf[0] != '\0') {
     int16_t rx = 128 - (int16_t)strlen(right_buf) * 6;
@@ -390,8 +359,7 @@ void menu_draw() {
     switch (menu.type) {
       case MENU_INVENTORY: arduboy.print(F("[A]drop  [B]close")); break;
       case MENU_SELL:      arduboy.print(F("[A]sell  [B]close")); break;
-      case MENU_UPGRADES:  arduboy.print(F("[A]buy   [B]close")); break;
-      default:             arduboy.print(F("[A]select [B]back")); break;
+      default:             arduboy.print(F("[A]buy   [B]close")); break;
     }
   } else {
     if (menu.type == MENU_UPGRADES) arduboy.print(F("[A]yes  [B]no"));

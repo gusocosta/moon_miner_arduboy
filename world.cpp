@@ -24,10 +24,15 @@ static bool cache_valid = false;
 #define METAL_VEIN_CHANCE_BASE 50
 #define METAL_DEPTH_BONUS 2
 #define METAL_CHANCE_FLOOR 10
-// Escala de quantidade de veios: metais em 45% e carvao em 28% da chance base,
-// com clusters minusculos (r2 sorteado 0 ou 1 na distancia euclidiana simples).
-#define METAL_VEIN_SCALE_PCT 45
-#define COAL_VEIN_SCALE_PCT 28
+// Clusters maiores (raio efetivo sorteado 2..6 para metais e 3..6 para carvao,
+// rendendo veios variados de ~4 a ~13 blocos). Chance por veio reduzida para
+// manter proporcao total de minerios gerada (~7% do subsolo) e presenca estavel.
+#define METAL_VEIN_SCALE_PCT 22
+#define COAL_VEIN_SCALE_PCT 12
+#define METAL_CLUSTER_RMIN 2
+#define METAL_CLUSTER_RSPAN 4
+#define COAL_CLUSTER_RMIN 3
+#define COAL_CLUSTER_RSPAN 3
 
 void world_clear_cache() {
   cache_valid = false;
@@ -80,32 +85,42 @@ static uint32_t hash_coord(uint32_t x, uint32_t y, uint32_t seed) {
   return h;
 }
 
-// Nodulos minusculos em grade de celulas de 4 blocos: r2 sorteado 0 ou 1 na
-// distancia euclidiana simples -> 1 bloco unico (r2=0) ou pequena cruz (r2=1).
-// Faixa de banda com platô garante presenca do tier sem superlota-lo.
-static bool vein_at(uint8_t bx, uint8_t by, uint8_t chance8, uint32_t salt) {
+// Clusters ovalados/circulares variados em grade de celulas de 4 blocos.
+// Tamanho (r) sorteado por veio dentro de [rmin, rmin+rspan]; chance8 controla
+// quantos centros nascem. Ruido de borda pequeno irregulariza o contorno.
+static bool vein_at(uint8_t bx, uint8_t by, uint8_t chance8,
+                    uint8_t rmin, uint8_t rspan, uint32_t salt, uint32_t hb) {
   const int16_t cx0 = bx >> VEIN_CELL_SHIFT;
   const int16_t cy0 = by >> VEIN_CELL_SHIFT;
   const uint32_t vseed = map_seed ^ salt;
+  const int16_t noise_x = (int16_t)(hb & 1U) - (int16_t)((hb >> 1) & 1U);
+  const int16_t noise_y = (int16_t)((hb >> 2) & 1U) - (int16_t)((hb >> 3) & 1U);
 
   for (int8_t dy = -1; dy <= 1; dy++) {
     const int16_t cy = cy0 + dy;
     if (cy < 0) continue;
     for (int8_t dx = -1; dx <= 1; dx++) {
       const int16_t cx = cx0 + dx;
-      const int16_t center_x = (cx << VEIN_CELL_SHIFT) + 2;
-      const int16_t center_y = (cy << VEIN_CELL_SHIFT) + 2;
-
-      // Pula centros longe demais para alcancar o bloco antes de calcular hash
-      if (abs(center_x - (int16_t)bx) > 3 || abs(center_y - (int16_t)by) > 3) continue;
+      const int16_t box_x = (cx << VEIN_CELL_SHIFT) + 2;
+      const int16_t box_y = (cy << VEIN_CELL_SHIFT) + 2;
+      if (abs(box_x - (int16_t)bx) > 4 || abs(box_y - (int16_t)by) > 4) continue;
 
       uint32_t h = hash_coord((uint32_t)(cx + 16), (uint32_t)(cy + 16), vseed);
       if ((uint8_t)(h >> 24) >= chance8) continue;
 
-      const int16_t px = (int16_t)bx - ((cx << VEIN_CELL_SHIFT) + (int16_t)((h >> 8) & 3));
-      const int16_t py = (int16_t)by - ((cy << VEIN_CELL_SHIFT) + (int16_t)((h >> 13) & 3));
-      const uint16_t r2 = (uint16_t)((h >> 4) & 1U);
-      if ((uint16_t)(px * px + py * py) <= r2) return true;
+      const int16_t px = (int16_t)bx - ((cx << VEIN_CELL_SHIFT) + (int16_t)((h >> 8) & 3U)) + noise_x;
+      const int16_t py = (int16_t)by - ((cy << VEIN_CELL_SHIFT) + (int16_t)((h >> 13) & 3U)) + noise_y;
+
+      const uint8_t r = (uint8_t)(rmin + (uint8_t)((uint8_t)(h >> 4) % (uint8_t)(rspan + 1)));
+      const uint16_t r2 = (uint16_t)r * 8U;
+
+      int16_t ax, ay;
+      switch ((h >> 21) & 3U) {
+        case 1:  ax = px * 3; ay = py * 4; break;
+        case 2:  ax = px * 4; ay = py * 3; break;
+        default: ax = px * 4; ay = py * 4; break;
+      }
+      if ((uint16_t)(ax * ax + ay * ay) <= r2) return true;
     }
   }
   return false;
@@ -156,7 +171,8 @@ block_type get_generated_block(uint8_t x, uint8_t y) {
     if (chance < 1) chance = 1;
 
     const uint8_t chance8 = (uint8_t)((chance * 255) / 100);
-    if (vein_at(x, y, chance8, 0xDEAD0000UL + (uint32_t)i)) {
+    if (vein_at(x, y, chance8, METAL_CLUSTER_RMIN, METAL_CLUSTER_RSPAN,
+                0xDEAD0000UL + (uint32_t)i, hb)) {
       return (block_type)(ore_copper + i);
     }
   }
@@ -167,7 +183,7 @@ block_type get_generated_block(uint8_t x, uint8_t y) {
     coal_chance = (coal_chance * COAL_VEIN_SCALE_PCT) / 100;
     if (coal_chance < 1) coal_chance = 1;
     const uint8_t chance8 = (uint8_t)((coal_chance * 255) / 100);
-    if (vein_at(x, y, chance8, 0xC0A10000UL)) {
+    if (vein_at(x, y, chance8, COAL_CLUSTER_RMIN, COAL_CLUSTER_RSPAN, 0xC0A10000UL, hb)) {
       return coal;
     }
   }

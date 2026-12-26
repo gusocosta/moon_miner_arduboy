@@ -89,10 +89,10 @@ static void draw_hud() {
   if (ox_fill > 53) ox_fill = 53;
   if (ox_fill > 0) arduboy.fillRect(71, 1, (uint8_t)ox_fill, 3, WHITE);
 
-  // Aviso discreto de mochila cheia (corrige o bloqueio silencioso de mineracao)
+  // Aviso discreto de mochila cheia, centralizado na tela ("FULL" = 15 px)
   if (!inventory_has_space()) {
-    arduboy.fillRect(42, 7, 21, 6, BLACK);
-    drawText3x3_P(44, 8, PSTR("FULL"));
+    arduboy.fillRect(54, 7, 20, 6, BLACK);
+    drawText3x3_P(57, 8, PSTR("FULL"));
   }
 }
 
@@ -208,12 +208,6 @@ static void draw_base() {
   drawText3x3_P(23, 41, PSTR("Upg"));
   SpritesB::drawSelfMasked(21, 46, sp_portal, 0);
 
-  // Placa de save
-  arduboy.drawRect(44, 47, 9, 7, WHITE);
-  drawText3x3_P(47, 49, PSTR("s"));
-  arduboy.drawLine(48, 54, 48, 56, WHITE);
-  arduboy.drawLine(49, 54, 49, 56, WHITE);
-
   // Portas de expedicao (superficie, portal 1 e portal 2)
   drawText3x3_P(77, 41, PSTR(">"));
   SpritesB::drawSelfMasked(70, 46, sp_portal, 0);
@@ -237,10 +231,6 @@ static void draw_base() {
   const int16_t px = (int16_t)base_player_x;
   SpritesB::drawErase(px - 1, 47, sp_player_outline, 0);
   SpritesB::drawSelfMasked(px, 48, sp_player, 0);
-
-  if (save_state_time > 0) {
-    drawText3x3_P(3, 6, PSTR("Saved"));
-  }
 }
 
 static void draw_title() {
@@ -275,21 +265,35 @@ static void draw_gameover() {
 
 static void draw_win() {
   arduboy.clear();
-  arduboy.drawPixel(120, 10, WHITE);
-  arduboy.drawPixel(10, 15, WHITE);
-  arduboy.drawPixel(100, 50, WHITE);
-  arduboy.drawPixel(98, 45, WHITE);
-  arduboy.drawPixel(77, 30, WHITE);
-  arduboy.drawPixel(78, 11, WHITE);
-  arduboy.drawPixel(13, 52, WHITE);
-  arduboy.drawPixel(15, 7, WHITE);
-  arduboy.drawPixel(34, 27, WHITE);
-  arduboy.drawPixel(40, 40, WHITE);
-  SpritesB::drawSelfMasked(48, 16, sp_ship, 0);
-  arduboy.setCursor(7, 48); // "Thanks for playing!" = 19 * 6 = 114 px
+
+  // Scroll infinito das estrelas: 1 frame a cada 2 s (2 px por passo, ciclo de 128 px)
+  static const uint8_t star_x[20] PROGMEM = {
+    3, 15, 27, 39, 51, 63, 75, 87, 99, 111,
+    122, 9, 33, 57, 69, 93, 117, 21, 45, 105
+  };
+  static const uint8_t star_y[20] PROGMEM = {
+    4, 12, 7, 18, 3, 10, 15, 6, 20, 9,
+    14, 25, 31, 38, 29, 35, 24, 41, 22, 33
+  };
+  const uint16_t shift = (uint16_t)(((millis() / 2000UL) % 64UL) * 2UL);
+  for (uint8_t i = 0; i < 20; i++) {
+    int16_t sx = (int16_t)pgm_read_byte(&star_x[i]) - (int16_t)shift;
+    if (sx < 0) sx += 128;
+    arduboy.drawPixel(sx, pgm_read_byte(&star_y[i]), WHITE);
+  }
+
+  // Swing suave da nave: tabela senoidal de 8 passos, 1 frame por segundo
+  static const int8_t swing_table[8] PROGMEM = {0, -1, -2, -1, 0, 1, 2, 1};
+  const int16_t swing = (int16_t)(int8_t)pgm_read_byte(&swing_table[(millis() / 1000UL) % 8UL]);
+  SpritesB::drawSelfMasked(48, (int16_t)(16 + swing), sp_ship_fly, 0);
+
+  arduboy.setCursor(7, 44); // "Thanks for playing!" = 19 * 6 = 114 px
   arduboy.print(F("Thanks for playing!"));
-  arduboy.setCursor(2, 2);
-  arduboy.print(F("[B] Base"));
+
+  if (millis() - win_start_time >= 3000UL) {
+    arduboy.setCursor(37, 55); // "[B] Title" = 9 * 6 = 54 px, centralizado
+    arduboy.print(F("[B] Title"));
+  }
 }
 
 void draw_frame() {
@@ -299,7 +303,6 @@ void draw_frame() {
     case state_base_interior:   draw_base(); break;
     case state_gameover:        draw_gameover(); break;
     case state_win:             draw_win(); break;
-    case state_menu_main:
     case state_inventory:
     case state_shop_sell:
     case state_shop_upgrades:   menu_draw(); break;

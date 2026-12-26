@@ -20,13 +20,7 @@ block_type get_active_block(int16_t x, int16_t y);
 uint16_t get_block_hardness(int16_t x, int16_t y);
 block_type get_generated_block(uint8_t x, uint8_t y);
 
-// Save em EEPROM (savegame.cpp)
-bool check_save_exists();
-void save_game();
-bool load_game();
-
 // Menus (menu.cpp)
-void menu_build_main();
 void menu_build_inventory();
 void menu_build_sell();
 void menu_build_upgrades();

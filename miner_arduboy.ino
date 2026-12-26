@@ -29,7 +29,7 @@ PlayerData miner = {};
 MenuState menu = {};
 uint8_t  current_state = state_title;
 uint8_t  base_player_x = 50;
-uint8_t  save_state_time = 0;
+uint32_t win_start_time = 0;
 
 #if MINI_MINER_NO_USB
 ARDUBOY_NO_USB
@@ -97,7 +97,6 @@ void start_new_game() {
   world_set_seed(new_random_seed());
   miner.oxygen = max_oxygen_value();
   update_camera();
-  save_game(); // igual ao original: New Game ja cria um save inicial
   current_state = state_base_interior;
 }
 
@@ -133,8 +132,7 @@ void go_to_base() {
 // =============================================================
 static void update_title() {
   if (arduboy.justPressed(A_BUTTON)) {
-    menu_build_main();
-    current_state = state_menu_main;
+    start_new_game();
   }
 }
 
@@ -288,9 +286,6 @@ static void update_base() {
   } else if (base_player_x >= 21 && base_player_x <= 34) {
     menu_build_upgrades();
     current_state = state_shop_upgrades;
-  } else if (base_player_x >= 40 && base_player_x <= 54) {
-    save_game();
-    save_state_time = 40;
   } else if (base_player_x >= 70 && base_player_x <= 83) {
     start_expedition(0);
   } else if (base_player_x >= 90 && base_player_x <= 103 && (portal_flags & PF_PORTAL_1)) {
@@ -328,7 +323,6 @@ void loop() {
 
   switch (current_state) {
     case state_title:           update_title(); break;
-    case state_menu_main:
     case state_inventory:
     case state_shop_sell:
     case state_shop_upgrades:   menu_update(); break;
@@ -336,12 +330,15 @@ void loop() {
     case state_base_interior:   update_base(); break;
     case state_gameover:
       if (arduboy.justPressed(A_BUTTON)) {
-        reset_progress(); // volta ao titulo; save anterior continua disponivel via Load Game
+        reset_progress();
         current_state = state_title;
       }
       break;
     case state_win:
-      if (arduboy.justPressed(B_BUTTON)) current_state = state_base_interior;
+      if (millis() - win_start_time >= 3000UL && arduboy.justPressed(B_BUTTON)) {
+        reset_progress();
+        current_state = state_title;
+      }
       break;
     default: break;
   }
@@ -372,8 +369,6 @@ void loop() {
   } else {
     last_oxygen_tick = millis();
   }
-
-  if (save_state_time > 0) save_state_time--;
 
   draw_frame();
   note_stack_usage();

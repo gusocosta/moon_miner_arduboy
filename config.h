@@ -62,7 +62,6 @@ const uint8_t UP_MAX_SHIP    = 1;
 // =============================================================
 enum game_state : uint8_t {
   state_title,
-  state_menu_main,
   state_gameplay,
   state_base_interior,
   state_inventory,
@@ -72,7 +71,7 @@ enum game_state : uint8_t {
   state_gameover
 };
 
-enum MenuType : uint8_t { MENU_INVENTORY, MENU_SELL, MENU_UPGRADES, MENU_MAIN };
+enum MenuType : uint8_t { MENU_INVENTORY, MENU_SELL, MENU_UPGRADES };
 enum MenuMode : uint8_t { MMODE_BROWSE, MMODE_CONFIRM };
 
 #define MENU_VISIBLE_ROWS 5
@@ -117,7 +116,7 @@ extern PlayerData miner;
 extern MenuState menu;
 extern uint8_t  current_state;
 extern uint8_t  base_player_x;
-extern uint8_t  save_state_time;
+extern uint32_t win_start_time;
 
 // =============================================================
 // TABELAS EM FLASH (definidas em data.cpp)
