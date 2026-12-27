@@ -297,7 +297,8 @@ static void draw_gameover() {
   arduboy.setTextSize(1);
   arduboy.setCursor(25, 32); // "Out of Oxygen" = 13 * 6 = 78 px
   arduboy.print(F("Out of Oxygen"));
-  // Sem lembrete de botao: apertar A ainda volta ao titulo silenciosamente (handler em loop()).
+  arduboy.setCursor(16, 50); // "Press A to Title" = 16 * 6 = 96 px, centralizado
+  arduboy.print(F("Press A to Title"));
 }
 
 static void draw_win() {
