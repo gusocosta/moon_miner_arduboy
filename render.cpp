@@ -271,10 +271,11 @@ static void draw_title() {
   arduboy.clear();
   SpritesB::drawSelfMasked(44, 14, sp_logo, 0);
 
-  // Badge A + "start" centralizados (conjunto de 40 px com centro em x=64)
+  // Texto "Press A to start" centralizado na linha inferior (y = 56..63)
   arduboy.setTextColor(WHITE);
   arduboy.setTextBackground(BLACK);
-  draw_one_hint((int16_t)((128 - (10 + 5 * 6)) / 2), 43, PSTR("start"), false);
+  arduboy.setCursor(16, 56); // 16 caracteres * 6 px = 96 px -> (128-96)/2 = 16
+  arduboy.print(F("Press A to start"));
 
   // Diagnostico opcional: segurar UP+DOWN na tela de titulo mostra a menor margem de pilha medida
   if (arduboy.pressed(UP_BUTTON) && arduboy.pressed(DOWN_BUTTON)) {
