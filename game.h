@@ -45,8 +45,4 @@ void start_new_game();
 void start_expedition(uint8_t portal_index);
 void go_to_base();
 
-// Diagnostico de pilha (sem malloc/heap no jogo)
-void note_stack_usage();
-uint16_t min_stack_free_bytes();
-
 #endif

@@ -14,6 +14,11 @@
 // =============================================================
 // GLOBAIS DO JOGO
 // =============================================================
+// CHEAT DE TESTE: true = ao iniciar a partida comeca com $1.000.000 e todos os 20
+// minerais/gemas ja descobertos (permite comprar Fix Ship direto e testar o final).
+// Volte para false no build normal de jogo.
+const bool CHEAT_TEST_FINAL = true;
+
 Arduboy2 arduboy;
 
 uint8_t  mined_bits[MINED_BITS_BYTES];
@@ -42,21 +47,6 @@ ARDUBOY_NO_USB
 static uint32_t last_oxygen_tick = 0;
 static uint32_t last_loop_ms = 0;
 static uint32_t prologue_start_ms = 0;
-static uint16_t min_sp_seen = 0xFFFF;
-
-// Monitor de pilha sem asm inline: endereco de uma variavel local aproxima o topo
-// da pilha de forma consistente (funcao noinline tem moldura fixa).
-void __attribute__((noinline)) note_stack_usage() {
-  uint8_t marker = 0;
-  const uint16_t sp_est = (uint16_t)(uintptr_t)&marker;
-  if (sp_est < min_sp_seen) min_sp_seen = sp_est;
-}
-
-extern uint8_t __bss_end;
-uint16_t min_stack_free_bytes() {
-  const uint16_t bss_end = (uint16_t)(uintptr_t)&__bss_end;
-  return (min_sp_seen > bss_end) ? (uint16_t)(min_sp_seen - bss_end) : 0;
-}
 
 // =============================================================
 // FLUXO DE PARTIDA E EXPEDICAO
@@ -101,6 +91,10 @@ static uint32_t new_random_seed() {
 
 void start_new_game() {
   reset_progress();
+  if (CHEAT_TEST_FINAL) {
+    player_coins = 1000000UL;      // $1.000.000
+    seen_mask = ALL_MINERALS_MASK; // todos os 20 tipos de minerio/gema ja coletados
+  }
   world_set_seed(new_random_seed());
   miner.oxygen = max_oxygen_value();
   update_camera();
@@ -384,8 +378,6 @@ void loop() {
     default: break;
   }
 
-  note_stack_usage();
-
   if (current_state == state_gameplay) {
     update_camera();
 
@@ -415,5 +407,4 @@ void loop() {
   }
 
   draw_frame();
-  note_stack_usage();
 }

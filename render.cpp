@@ -267,26 +267,21 @@ static void draw_base() {
   SpritesB::drawSelfMasked(px, 48, sp_player, 0);
 }
 
+// "Press [icone A] to ..." centralizado: conjunto de 92 px (x=18..109, centro ~64)
+static void draw_press_a_prompt(int16_t y, const __FlashStringHelper* tail) {
+  arduboy.setTextColor(WHITE);
+  arduboy.setTextBackground(BLACK);
+  arduboy.setCursor(18, y);
+  arduboy.print(F("Press"));
+  SpritesB::drawSelfMasked(51, y, sp_bt_a, 0);
+  arduboy.setCursor(62, y);
+  arduboy.print(tail);
+}
+
 static void draw_title() {
   arduboy.clear();
   SpritesB::drawSelfMasked(44, 14, sp_logo, 0);
-
-  // Texto "Press A to start" centralizado na linha inferior (y = 56..63)
-  arduboy.setTextColor(WHITE);
-  arduboy.setTextBackground(BLACK);
-  arduboy.setCursor(16, 56); // 16 caracteres * 6 px = 96 px -> (128-96)/2 = 16
-  arduboy.print(F("Press A to start"));
-
-  // Diagnostico opcional: segurar UP+DOWN na tela de titulo mostra a menor margem de pilha medida
-  if (arduboy.pressed(UP_BUTTON) && arduboy.pressed(DOWN_BUTTON)) {
-    char sbuf[12];
-    char* p = u16_to_str(min_stack_free_bytes(), sbuf);
-    *p++ = 'B';
-    *p = '\0';
-    arduboy.setCursor(2, 2);
-    arduboy.print(F("Stack "));
-    arduboy.print(sbuf);
-  }
+  draw_press_a_prompt(56, F("to start")); // linha inferior (y = 56..63)
 }
 
 static void draw_gameover() {
@@ -297,8 +292,7 @@ static void draw_gameover() {
   arduboy.setTextSize(1);
   arduboy.setCursor(25, 32); // "Out of Oxygen" = 13 * 6 = 78 px
   arduboy.print(F("Out of Oxygen"));
-  arduboy.setCursor(16, 50); // "Press A to Title" = 16 * 6 = 96 px, centralizado
-  arduboy.print(F("Press A to Title"));
+  draw_press_a_prompt(50, F("to Title")); // "Press [icone A] to Title" centralizado
 }
 
 static void draw_win() {
