@@ -62,8 +62,9 @@ const uint16_t upgrade_cost_boots[2] PROGMEM = { 600, 7500 };
 const uint8_t bag_capacity_table[10] PROGMEM = {
   20, 25, 30, 40, 50, 65, 80, 100, 120, 140
 };
+// Tanques de oxigenio com reducao de 15% de tempo em todos os niveis (-15% aplicado a tabela)
 const uint16_t oxygen_max_table[10] PROGMEM = {
-  100, 150, 200, 300, 400, 500, 650, 750, 1000, 1200
+  85, 128, 170, 255, 340, 425, 553, 638, 850, 1020
 };
 // Velocidade em subpixels por frame (30 FPS): 8=1px, 12=1.5px, 16=2px (valores originais)
 const uint8_t speed_sub_table[3] PROGMEM = { 8, 12, 16 };

@@ -85,6 +85,12 @@ static block_type inv_index_to_block(uint8_t i) {
   return (block_type)(gem_quartz + (i - INV_GEM_BASE));
 }
 
+void draw_inv_row_sprite(int16_t x, int16_t y, uint8_t inv_idx, bool inverted) {
+  const uint8_t* spr = block_sprite(inv_index_to_block(inv_idx));
+  if (inverted) SpritesB::drawErase(x, y, spr, 0);       // linha selecionada (fundo branco): icone preto
+  else SpritesB::drawSelfMasked(x, y, spr, 0);           // fundo preto: icone branco
+}
+
 static void draw_hud() {
   arduboy.fillRect(0, 0, 128, 5, BLACK);
   arduboy.drawFastHLine(28, 5, 78, WHITE); // 28..105
@@ -247,12 +253,12 @@ static void draw_base() {
   if (!(portal_flags & PF_PORTAL_1)) drawText3x3_P(97, 51, PSTR("X"));
   if (!(portal_flags & PF_PORTAL_2)) drawText3x3_P(117, 51, PSTR("X"));
 
-  // Moedas no topo
-  char cbuf[11];
-  u32_to_str(player_coins, cbuf);
-  const int16_t tw = (int16_t)(strlen(cbuf) + 1) * 6;
-  arduboy.setCursor((128 - tw) / 2, 1);
-  arduboy.print('$');
+  // Moedas no topo (com separador de milhar)
+  char cbuf[16];
+  cbuf[0] = '$';
+  u32_to_sep_str(player_coins, cbuf + 1);
+  const int16_t tw = (int16_t)strlen(cbuf) * 6;
+  arduboy.setCursor((int16_t)((128 - tw) / 2), 1);
   arduboy.print(cbuf);
 
   // Jogador com contorno (tambem recorta o contorno sobre o piso branco)
@@ -318,9 +324,29 @@ static void draw_win() {
   arduboy.setCursor(7, 44); // "Thanks for playing!" = 19 * 6 = 114 px
   arduboy.print(F("Thanks for playing!"));
 
-  if (millis() - win_start_time >= 3000UL) {
-    draw_button_footer(PSTR("Title"), true, nullptr, false); // 1 indicacao centralizada
-  }
+  // Tempo total da partida: "Play time: HH:MM:SS" centralizado na parte de baixo
+  const uint32_t total_s = play_time_ms / 1000UL;
+  uint32_t hh = total_s / 3600UL;
+  if (hh > 99) hh = 99;
+  const uint8_t mm = (uint8_t)((total_s / 60UL) % 60UL);
+  const uint8_t ss = (uint8_t)(total_s % 60UL);
+
+  static const char prefix[] PROGMEM = "Play time: ";
+  char tbuf[22];
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < 11; i++) tbuf[n++] = (char)pgm_read_byte(prefix + i);
+  tbuf[n++] = (char)('0' + (uint8_t)(hh / 10));
+  tbuf[n++] = (char)('0' + (uint8_t)(hh % 10));
+  tbuf[n++] = ':';
+  tbuf[n++] = (char)('0' + (mm / 10));
+  tbuf[n++] = (char)('0' + (mm % 10));
+  tbuf[n++] = ':';
+  tbuf[n++] = (char)('0' + (ss / 10));
+  tbuf[n++] = (char)('0' + (ss % 10));
+  tbuf[n] = '\0';
+  const int16_t tw = (int16_t)n * 6;
+  arduboy.setCursor((int16_t)((128 - tw) / 2), 55);
+  arduboy.print(tbuf);
 }
 
 // Textos do prologo (verbatim, quebrados em ate 20 caracteres por linha).
@@ -360,7 +386,7 @@ static const char* const prologue_text[5][4] PROGMEM = {
 
 static void draw_prologue() {
   arduboy.clear();
-  if (prologue_step == 0) return; // 0,3 s de tela totalmente preta
+  if (prologue_step == 0 || prologue_step == 6) return; // 0,3 s de tela preta (inicio e fim do prologo)
 
   if (prologue_step == 1) {
     static const uint8_t sx[12] PROGMEM = {3, 14, 28, 38, 89, 103, 118, 123, 96, 9, 112, 34};
@@ -468,9 +494,9 @@ void draw_shop() {
   arduboy.setCursor(2, 0);
   arduboy.print(F("SHOP"));
 
-  char pbuf[12];
+  char pbuf[16];
   pbuf[0] = '$';
-  u32_to_str(player_coins, pbuf + 1);
+  u32_to_sep_str(player_coins, pbuf + 1);
   arduboy.setCursor((int16_t)(128 - (int16_t)strlen(pbuf) * 6), 0);
   arduboy.print(pbuf);
 
@@ -515,36 +541,50 @@ void draw_shop() {
   SpritesB::drawSelfMasked(44, 21, sp_shop_arrow_l, 0);
   SpritesB::drawSelfMasked(80, 21, sp_shop_arrow_r, 0);
 
+  // Feedback de compra falha: 2 piscadas em clock de 0,3 s (apaga, mostra, apaga, mostra = 1,2 s)
+  uint8_t blink_off = 0;
+  if (shop_blink_mask != 0) {
+    const uint32_t el = (uint32_t)(millis() - shop_blink_start);
+    if (el < 1200UL) {
+      const uint8_t phase = (uint8_t)(el / 300UL);
+      if (phase == 0 || phase == 2) blink_off = shop_blink_mask;
+    }
+  }
+
   // 4) Preco do upgrade centralizado abaixo dos icones (invertido no modo confirmar)
   if (upgrades[cur] >= shop_max_level(cur)) {
     strcpy_P(pbuf, (cur == UP_SHIP) ? PSTR("FIXED") : PSTR("MAX"));
   } else {
     pbuf[0] = '$';
-    u32_to_str(shop_upgrade_cost(cur), pbuf + 1);
+    u32_to_sep_str(shop_upgrade_cost(cur), pbuf + 1);
   }
-  const int16_t pw = (int16_t)strlen(pbuf) * 6;
-  const int16_t px = (int16_t)((128 - pw) / 2);
-  if (menu.mode == MMODE_CONFIRM) {
-    arduboy.fillRect(px - 2, 33, pw + 4, 8, WHITE);
-    arduboy.setTextColor(BLACK);
-    arduboy.setTextBackground(WHITE);
+  if (!(blink_off & SHOP_BLINK_PRICE)) {
+    const int16_t pw = (int16_t)strlen(pbuf) * 6;
+    const int16_t px = (int16_t)((128 - pw) / 2);
+    if (menu.mode == MMODE_CONFIRM) {
+      arduboy.fillRect(px - 2, 33, pw + 4, 8, WHITE);
+      arduboy.setTextColor(BLACK);
+      arduboy.setTextBackground(WHITE);
+    }
+    arduboy.setCursor(px, 34);
+    arduboy.print(pbuf);
+    arduboy.setTextColor(WHITE);
+    arduboy.setTextBackground(BLACK);
   }
-  arduboy.setCursor(px, 34);
-  arduboy.print(pbuf);
-  arduboy.setTextColor(WHITE);
-  arduboy.setTextBackground(BLACK);
 
-  // 5) "Needs:" + 2 slots (ou a frase especial no Fix Ship)
+  // 5) "Needs:" + 2 slots (ou a frase especial no Fix Ship) — pisca o que estiver faltando
   if (cur == UP_SHIP) {
-    arduboy.setCursor(10, 45); // "Needs all minerals" = 18*6 = 108 px, centralizado
-    arduboy.print(F("Needs all minerals"));
+    if (!(blink_off & SHOP_BLINK_ORE)) {
+      arduboy.setCursor(10, 45); // "Needs all minerals" = 18*6 = 108 px, centralizado
+      arduboy.print(F("Needs all minerals"));
+    }
   } else {
     uint8_t ore_i, gem_i;
     upgrade_requirements(cur, ore_i, gem_i);
     arduboy.setCursor(17, 45);
     arduboy.print(F("Needs:"));
-    draw_req_slot(53, 44, ore_i);
-    draw_req_slot(66, 44, gem_i);
+    if (!(blink_off & SHOP_BLINK_ORE)) draw_req_slot(53, 44, ore_i);
+    if (!(blink_off & SHOP_BLINK_GEM)) draw_req_slot(66, 44, gem_i);
   }
 
   // 6) Rodape com icones de botao (centros x=32 e x=96)

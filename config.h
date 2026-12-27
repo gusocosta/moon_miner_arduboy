@@ -55,7 +55,7 @@ const uint8_t UP_MAX_BAG     = 9;
 const uint8_t UP_MAX_OXYGEN  = 9;
 const uint8_t UP_MAX_BOOTS   = 2;
 const uint8_t UP_MAX_SHIP    = 1;
-#define UPGRADE_SHIP_COST 25000UL
+#define UPGRADE_SHIP_COST 100000UL
 
 // Mascara com os 20 bits de seen_mask (todos os minerios/gemas ja minerados 1x)
 #define ALL_MINERALS_MASK ((1UL << INV_TYPES) - 1UL)
@@ -122,6 +122,14 @@ extern uint8_t  current_state;
 extern uint8_t  base_player_x;
 extern uint32_t win_start_time;
 extern uint8_t  prologue_step;
+extern uint32_t play_time_ms;
+
+// Mascara do feedback de compra falha no shop (pisca o que falta: 2x em passos de 0,3 s)
+#define SHOP_BLINK_PRICE 0x01
+#define SHOP_BLINK_ORE   0x02
+#define SHOP_BLINK_GEM   0x04
+extern uint8_t  shop_blink_mask;
+extern uint32_t shop_blink_start;
 
 // =============================================================
 // TABELAS EM FLASH (definidas em data.cpp)

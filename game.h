@@ -9,6 +9,8 @@ extern Arduboy2 arduboy;
 // Conversoes inteiras para texto sem snprintf/String (retornam ponteiro ao NUL)
 char* u16_to_str(uint16_t v, char* buf);
 char* u32_to_str(uint32_t v, char* buf);
+// Converte inteiro com separador de milhar '.' (ex.: 10000 -> "10.000")
+char* u32_to_sep_str(uint32_t v, char* buf);
 
 // Mundo (world.cpp)
 void world_clear_cache();
@@ -33,6 +35,8 @@ void draw_shop();
 // Rodape com icones de botao (8x8) + texto: 2 dicas centradas em x=32 e x=96,
 // ou 1 unica dica centralizada em x=64 quando lbl2 == nullptr.
 void draw_button_footer(PGM_P lbl1, bool b1_is_b, PGM_P lbl2, bool b2_is_b);
+// Sprite 8x8 de um item do inventario (para linhas de inventario/venda)
+void draw_inv_row_sprite(int16_t x, int16_t y, uint8_t inv_idx, bool inverted);
 void update_camera();
 
 // Acoes de fluxo (miner_arduboy.ino)

@@ -31,12 +31,16 @@ uint8_t  current_state = state_title;
 uint8_t  base_player_x = 50;
 uint32_t win_start_time = 0;
 uint8_t  prologue_step = 0;
+uint32_t play_time_ms = 0;
+uint8_t  shop_blink_mask = 0;
+uint32_t shop_blink_start = 0;
 
 #if MINI_MINER_NO_USB
 ARDUBOY_NO_USB
 #endif
 
 static uint32_t last_oxygen_tick = 0;
+static uint32_t last_loop_ms = 0;
 static uint32_t prologue_start_ms = 0;
 static uint16_t min_sp_seen = 0xFFFF;
 
@@ -74,6 +78,7 @@ void update_camera() {
 
 void reset_progress() {
   player_coins = 0;
+  play_time_ms = 0;
   day = 0;
   for (uint8_t i = 0; i < UP_COUNT; i++) upgrades[i] = 0;
   for (uint8_t i = 0; i < INV_TYPES; i++) inventory[i] = 0;
@@ -140,17 +145,23 @@ static void update_title() {
   }
 }
 
-// Passo 0: 0,3 s de tela preta. Passos 1..5: telas de texto (4 slides; slide 3 tem 2 partes).
-// A ou B avanca um passo de cada vez; apos o passo 5 inicia a partida na base.
+// Passo 0: 0,3 s de tela preta inicial. Passos 1..5: telas de texto (4 slides; slide 3 tem 2 partes).
+// Passo 6: 0,3 s de tela preta final antes de iniciar a partida na base.
 static void update_prologue() {
   const uint32_t now = millis();
-  if (prologue_step == 0) {
-    if (now - prologue_start_ms >= 300UL) prologue_step = 1;
+  if (prologue_step == 0 || prologue_step == 6) {
+    if (now - prologue_start_ms >= 300UL) {
+      if (prologue_step == 0) prologue_step = 1;
+      else start_new_game();
+    }
     return;
   }
   if (arduboy.justPressed(A_BUTTON) || arduboy.justPressed(B_BUTTON)) {
     prologue_step++;
-    if (prologue_step > 5) start_new_game();
+    if (prologue_step > 5) {
+      prologue_step = 6; // entra nos 0,3 s finais de tela preta
+      prologue_start_ms = now;
+    }
   }
 }
 
@@ -332,12 +343,23 @@ void setup() {
   miner.oxygen = max_oxygen_value();
 
   last_oxygen_tick = millis();
+  last_loop_ms = millis();
 }
 
 void loop() {
   if (!arduboy.nextFrame()) return;
 
   arduboy.pollButtons();
+
+  // Tempo de jogo da expedicao/corrida: acumula ms nos estados de partida (nao no titulo/prologo/fim)
+  const uint32_t now_loop_ms = millis();
+  const uint32_t dt_ms = (uint32_t)(now_loop_ms - last_loop_ms);
+  last_loop_ms = now_loop_ms;
+  if (current_state == state_gameplay || current_state == state_base_interior ||
+      current_state == state_inventory || current_state == state_shop_sell ||
+      current_state == state_shop_upgrades) {
+    play_time_ms += dt_ms;
+  }
 
   switch (current_state) {
     case state_title:           update_title(); break;
