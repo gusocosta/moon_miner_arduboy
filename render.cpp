@@ -40,8 +40,8 @@ static void drawText3x3_P(int16_t x, int16_t y, PGM_P text) {
   }
 }
 
-static void draw_one_hint(int16_t x, PGM_P lbl, bool is_b) {
-  SpritesB::drawSelfMasked(x, 55, is_b ? sp_bt_b : sp_bt_a, 0);
+static void draw_one_hint(int16_t x, int16_t y, PGM_P lbl, bool is_b) {
+  SpritesB::drawSelfMasked(x, y, is_b ? sp_bt_b : sp_bt_a, 0);
   char buf[16];
   uint8_t n = 0;
   while (n < 15) {
@@ -50,7 +50,7 @@ static void draw_one_hint(int16_t x, PGM_P lbl, bool is_b) {
     buf[n++] = c;
   }
   buf[n] = '\0';
-  arduboy.setCursor((int16_t)(x + 10), 55);
+  arduboy.setCursor((int16_t)(x + 10), y);
   arduboy.print(buf);
 }
 
@@ -60,11 +60,11 @@ void draw_button_footer(PGM_P lbl1, bool b1_is_b, PGM_P lbl2, bool b2_is_b) {
   const int16_t w1 = (int16_t)(10 + strlen_P(lbl1) * 6);
   if (lbl2 == nullptr) {
     const int16_t x1 = (int16_t)((128 - w1) / 2); // 1 indicacao: centralizada (centro x=64)
-    draw_one_hint(x1, lbl1, b1_is_b);
+    draw_one_hint(x1, 55, lbl1, b1_is_b);
   } else {
     const int16_t w2 = (int16_t)(10 + strlen_P(lbl2) * 6);
-    draw_one_hint((int16_t)(32 - w1 / 2), lbl1, b1_is_b);
-    draw_one_hint((int16_t)(96 - w2 / 2), lbl2, b2_is_b);
+    draw_one_hint((int16_t)(32 - w1 / 2), 55, lbl1, b1_is_b);
+    draw_one_hint((int16_t)(96 - w2 / 2), 55, lbl2, b2_is_b);
   }
 }
 
@@ -270,8 +270,11 @@ static void draw_base() {
 static void draw_title() {
   arduboy.clear();
   SpritesB::drawSelfMasked(44, 14, sp_logo, 0);
-  arduboy.setCursor(16, 44);
-  arduboy.print(F("Press A to start"));
+
+  // Badge A + "start" centralizados (conjunto de 40 px com centro em x=64)
+  arduboy.setTextColor(WHITE);
+  arduboy.setTextBackground(BLACK);
+  draw_one_hint((int16_t)((128 - (10 + 5 * 6)) / 2), 43, PSTR("start"), false);
 
   // Diagnostico opcional: segurar UP+DOWN na tela de titulo mostra a menor margem de pilha medida
   if (arduboy.pressed(UP_BUTTON) && arduboy.pressed(DOWN_BUTTON)) {
@@ -293,8 +296,7 @@ static void draw_gameover() {
   arduboy.setTextSize(1);
   arduboy.setCursor(25, 32); // "Out of Oxygen" = 13 * 6 = 78 px
   arduboy.print(F("Out of Oxygen"));
-  arduboy.setCursor(16, 50); // "Press A to Title" = 16 * 6 = 96 px
-  arduboy.print(F("Press A to Title"));
+  // Sem lembrete de botao: apertar A ainda volta ao titulo silenciosamente (handler em loop()).
 }
 
 static void draw_win() {
