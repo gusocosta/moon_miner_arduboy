@@ -34,22 +34,22 @@ const char* const upg_names[UP_COUNT] PROGMEM = {
 };
 
 // Valores calibrados com 64 sementes por camada. A renda mediana sobe de
-// $114 no nivel 0 para $25.040 no nivel 6 (rotas com 90% da mochila + retorno).
+// $120 no nivel 0 para $26.724 no nivel 6 (rotas com 100% + retorno).
 const uint16_t inv_sell_price[INV_TYPES] PROGMEM = {
   2, 6, 12, 22, 40, 75, 140, 300,
   20, 35, 60, 100, 170, 280, 450, 900
 };
 
-// Em uma expedicao mediana da etapa anterior da para comprar os 2 upgrades
-// mais baratos, mas nao o trio. O reparo final continua custando $100.000.
+// Nivel 1 inalterado; niveis intermediarios sobem proporcionalmente ate +25%
+// no nivel 6. Os valores foram arredondados para facilitar a leitura no shop.
 const uint16_t upgrade_cost_pickaxe[6] PROGMEM = {
-  80, 180, 500, 950, 2200, 6500
+  80, 190, 550, 1100, 2650, 8125
 };
 const uint16_t upgrade_cost_bag[6] PROGMEM = {
-  50, 120, 350, 650, 1500, 4500
+  50, 125, 385, 750, 1800, 5625
 };
 const uint16_t upgrade_cost_oxygen[6] PROGMEM = {
-  60, 140, 400, 750, 1700, 5200
+  60, 150, 440, 860, 2040, 6500
 };
 const uint16_t upgrade_cost_boots[2] PROGMEM = { 700, 7500 };
 
@@ -57,11 +57,11 @@ const uint8_t bag_capacity_table[7] PROGMEM = {
   20, 28, 38, 50, 64, 80, 100
 };
 
-// Unidades de O2 para rotas medianas de 90% + retorno, com folga de 8%.
-// Duracoes simuladas: 25, 68, 41, 74, 60, 73 e 97 segundos, respectivamente.
+// Unidades de O2 para rotas medianas de 100% + retorno, com folga de 8%.
+// Duracoes: 25, 78, 41, 87, 66, 77 e 99 segundos, respectivamente.
 // As diferencas nao sao monotonicas porque os portais encurtam algumas rotas.
 const uint16_t oxygen_max_table[7] PROGMEM = {
-  28, 77, 47, 87, 72, 89, 120
+  28, 88, 47, 102, 79, 94, 123
 };
 
 // Velocidade em subpixels por frame (30 FPS): 8=1px, 12=1.5px, 16=2px

@@ -55,7 +55,7 @@ const uint8_t UP_MAX_BAG     = 6;
 const uint8_t UP_MAX_OXYGEN  = 6;
 const uint8_t UP_MAX_BOOTS   = 2;
 const uint8_t UP_MAX_SHIP    = 1;
-#define UPGRADE_SHIP_COST 100000UL
+#define UPGRADE_SHIP_COST 30000UL
 
 // Mascara com os 16 bits de seen_mask (todos os minerios/gemas ja minerados 1x)
 #define ALL_MINERALS_MASK ((1UL << INV_TYPES) - 1UL)
@@ -189,16 +189,28 @@ inline int8_t block_to_inv_index(uint8_t t) {
   return -1;
 }
 
-// Indices em inventory[] do minerio e da gema exigidos para o proximo nivel do upgrade.
-// Niveis 1..6: Copper..Platinum e Quartz..Ruby. Mithril/Diamond ficam para a
-// recompensa final e para o requisito de descobrir todos os minerais da nave.
+// Indices em inventory[] dos materiais exigidos para o proximo nivel:
+// Picareta: Bronze..Mithril e Amethyst..Emerald
+// Mochila:  Bronze..Mithril e Quartz..Ruby
+// Oxigenio: Copper..Platinum e Quartz..Ruby
+// Botas:    Iron+Opal e Platinum+Emerald (inalterado).
 inline void upgrade_requirements(uint8_t upg_id, uint8_t& ore_inv, uint8_t& gem_inv) {
   if (upg_id == UP_BOOTS) {
     const bool second = (upgrades[UP_BOOTS] != 0);
-    ore_inv = second ? 6 : 3;                 // Platinum : Iron
-    gem_inv = second ? INV_GEM_BASE + 6 : INV_GEM_BASE + 3; // Emerald : Opal
-  } else {
-    const uint8_t lvl = (uint8_t)(upgrades[upg_id] + 1);
+    ore_inv = second ? 6 : 3; // Platinum : Iron
+    gem_inv = second ? (uint8_t)(INV_GEM_BASE + 6) : (uint8_t)(INV_GEM_BASE + 3); // Emerald : Opal
+    return;
+  }
+
+  uint8_t lvl = (uint8_t)(upgrades[upg_id] + 1);
+  if (lvl > UP_MAX_PICKAXE) lvl = UP_MAX_PICKAXE; // evita indice fora da faixa ao exibir MAX
+  if (upg_id == UP_PICKAXE) {
+    ore_inv = (uint8_t)(lvl + 1);
+    gem_inv = (uint8_t)(INV_GEM_BASE + lvl);
+  } else if (upg_id == UP_BAG) {
+    ore_inv = (uint8_t)(lvl + 1);
+    gem_inv = (uint8_t)(INV_GEM_BASE + lvl - 1);
+  } else { // UP_OXYGEN
     ore_inv = lvl;
     gem_inv = (uint8_t)(INV_GEM_BASE + lvl - 1);
   }

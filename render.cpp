@@ -287,13 +287,18 @@ static void draw_title() {
 
 static void draw_gameover() {
   arduboy.clear();
-  arduboy.setTextSize(2);
-  arduboy.setCursor(28, 12); // "R.I.P." = 6 chars * 12 px = 72 px
-  arduboy.print(F("R.I.P."));
+  // Terceiro desenho do prologo (66x39), centralizado no topo
+  SpritesB::drawSelfMasked(31, 0, sp_prologue_3, 0);
   arduboy.setTextSize(1);
-  arduboy.setCursor(25, 32); // "Out of Oxygen" = 13 * 6 = 78 px
+  arduboy.setCursor(25, 42); // "Out of Oxygen" = 13 * 6 = 78 px, centralizado
   arduboy.print(F("Out of Oxygen"));
-  draw_press_a_prompt(50, F("to Title")); // "Press [icone A] to Title" centralizado
+
+  // "Press [icone B] to Title" centralizado na ultima linha
+  arduboy.setCursor(18, 56);
+  arduboy.print(F("Press"));
+  SpritesB::drawSelfMasked(51, 56, sp_bt_b, 0);
+  arduboy.setCursor(62, 56);
+  arduboy.print(F("to Title"));
 }
 
 static void draw_win() {
@@ -320,7 +325,8 @@ static void draw_win() {
   const int16_t swing = (int16_t)(int8_t)pgm_read_byte(&swing_table[(millis() / 300UL) % 8UL]);
   SpritesB::drawSelfMasked(48, (int16_t)(16 + swing), sp_ship_fly, 0);
 
-  arduboy.setCursor(7, 44); // "Thanks for playing!" = 19 * 6 = 114 px
+  // Primeira linha da tela, acima da nave
+  arduboy.setCursor(7, 0); // "Thanks for playing!" = 19 * 6 = 114 px
   arduboy.print(F("Thanks for playing!"));
 
   // Tempo total da partida: "Play time: HH:MM:SS" centralizado na parte de baixo

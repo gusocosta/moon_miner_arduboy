@@ -364,7 +364,7 @@ void loop() {
     case state_gameplay:        update_gameplay(); break;
     case state_base_interior:   update_base(); break;
     case state_gameover:
-      if (arduboy.justPressed(A_BUTTON)) {
+      if (arduboy.justPressed(B_BUTTON)) {
         reset_progress();
         current_state = state_title;
       }
@@ -390,7 +390,7 @@ void loop() {
     }
 
     // Oxigenio: taxa = (99 + 2*u)/90 unidades/s. As sete capacidades foram
-    // calibradas nas simulacoes para rotas de 90% da mochila + retorno.
+    // calibradas nas simulacoes para rotas de 100% da mochila + retorno.
     const uint32_t o2_interval = 90000UL / (99UL + 2UL * upgrades[UP_OXYGEN]);
     const uint32_t now = millis();
     if (now - last_oxygen_tick >= o2_interval) {
