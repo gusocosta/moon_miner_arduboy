@@ -43,13 +43,13 @@ const uint16_t inv_sell_price[INV_TYPES] PROGMEM = {
 // Nivel 1 inalterado; niveis intermediarios sobem proporcionalmente ate +25%
 // no nivel 6. Os valores foram arredondados para facilitar a leitura no shop.
 const uint16_t upgrade_cost_pickaxe[6] PROGMEM = {
-  80, 190, 550, 1100, 2650, 8125
+  80, 190, 550, 1100, 2700, 8000
 };
 const uint16_t upgrade_cost_bag[6] PROGMEM = {
-  50, 125, 385, 750, 1800, 5625
+  50, 125, 400, 750, 1800, 5700
 };
 const uint16_t upgrade_cost_oxygen[6] PROGMEM = {
-  60, 150, 440, 860, 2040, 6500
+  60, 150, 450, 850, 2000, 6500
 };
 const uint16_t upgrade_cost_boots[2] PROGMEM = { 700, 7500 };
 
