@@ -25,8 +25,8 @@ static bool cache_valid = false;
 #define METAL_DEPTH_BONUS 2
 #define METAL_CHANCE_FLOOR 10
 // Clusters maiores (raio efetivo sorteado 2..6 para metais e 3..6 para carvao,
-// rendendo veios variados de ~4 a ~13 blocos). Chance por veio reduzida para
-// manter proporcao total de minerios gerada (~7% do subsolo) e presenca estavel.
+// rendendo veios variados de ~4 a ~13 blocos). A densidade visual ja validada
+// foi mantida; nas simulacoes, os coletaveis ficam entre ~26% e ~31% por camada.
 #define METAL_VEIN_SCALE_PCT 22
 #define COAL_VEIN_SCALE_PCT 12
 #define METAL_CLUSTER_RMIN 2
@@ -133,8 +133,8 @@ block_type get_generated_block(uint8_t x, uint8_t y) {
 
   const uint32_t hb = hash_coord(x, y, map_seed ^ 0xA511E9B3UL);
 
-  // GEMAS: chance de ~1.0% a ~2.2% por bloco dentro da faixa de cada gema
-  for (int8_t i = 9; i >= 0; i--) {
+  // GEMAS: chance de 1,2% a 1,8% por bloco dentro da faixa de cada gema
+  for (int8_t i = 7; i >= 0; i--) {
     if (y >= pgm_read_byte(&gem_depths[i])) {
       if ((uint16_t)(hb >> 16) < pgm_read_word(&gem_chance_table[i])) {
         return (block_type)(gem_quartz + i);
@@ -145,15 +145,14 @@ block_type get_generated_block(uint8_t x, uint8_t y) {
 
   // METAIS: faixas com plataforma de chance plena entre pontos medios dos tiers
   const int16_t y16 = y;
-  for (int8_t i = 8; i >= 0; i--) {
+  for (int8_t i = 6; i >= 0; i--) {
     const int16_t depth = pgm_read_byte(&metal_depths[i]);
     const int16_t prev_depth = (i > 0) ? pgm_read_byte(&metal_depths[i - 1]) : 5;
-    const int16_t next_depth = (i < 8) ? pgm_read_byte(&metal_depths[i + 1]) : max_depth;
+    const int16_t next_depth = (i < 6) ? pgm_read_byte(&metal_depths[i + 1]) : max_depth;
 
     const int16_t mid_lo = (i > 0) ? ((prev_depth + depth) >> 1) : 5;
-    // O metal mais profundo (Adamantine) mantem platô cheio ate o fundo do mapa,
-    // evitando uma faixa de rocha esteril (sem minerais) sob a camada do diamante.
-    const int16_t mid_hi = (i < 8) ? ((depth + next_depth) >> 1) : max_depth;
+    // Mithril mantem plato cheio ate o fundo do mapa, evitando uma faixa esteril.
+    const int16_t mid_hi = (i < 6) ? ((depth + next_depth) >> 1) : max_depth;
 
     if (y16 < mid_lo - BAND_EDGE_FADE || y16 >= mid_hi + BAND_EDGE_FADE) continue;
 
@@ -284,19 +283,18 @@ uint16_t get_block_hardness(int16_t x, int16_t y) {
   if (type == air) return 0;
   if (type == bedrock) return 0xFFFF;
   if (type == coal) return 15;
-  if (type >= ore_copper && type <= ore_adamantine) {
+  if (type >= ore_copper && type <= ore_mithril) {
     return pgm_read_word(&metal_hardness[type - ore_copper]);
   }
   if (type >= gem_quartz && type <= gem_diamond) {
     return pgm_read_word(&gem_hardness[type - gem_quartz]);
   }
 
-  // Dureza da terra por camada (10 camadas delimitadas por metal_depths, como no original).
-  // L3 = 40 HP com picareta inicial (pow 1) -> 40 golpes (1,33 s a 30 FPS);
-  // L10 = 3200 HP com picareta maxima (pow 80) -> 40 golpes (1,33 s), mesma velocidade.
+  // Sete camadas de dureza. metal_depths[0] = 5 marca o inicio da camada 0;
+  // os seis limites seguintes avancam para as camadas 1..6.
   uint8_t layer = 0;
-  for (uint8_t i = 0; i < 9; i++) {
-    if (y >= pgm_read_byte(&metal_depths[i])) layer = i + 1;
+  for (uint8_t i = 1; i < 7; i++) {
+    if (y >= pgm_read_byte(&metal_depths[i])) layer = i;
     else break;
   }
   return pgm_read_word(&dirt_hardness_table[layer]);

@@ -5,7 +5,7 @@
 #include <avr/pgmspace.h>
 
 // =============================================================
-// TELA E MAPA (port Arduboy: 48 x 128 blocos)
+// TELA E MAPA (port Arduboy: 48 x 160 blocos)
 // =============================================================
 #define block_size    8
 #define screen_width  128
@@ -17,8 +17,8 @@
 static_assert(map_width % 8 == 0, "map_width precisa ser multiplo de 8 para o bitset");
 
 const uint8_t PORTAL_X   = map_width / 2; // 24
-const uint8_t PORTAL_1_Y = 40;            // 25% da profundidade (40/160)
-const uint8_t PORTAL_2_Y = 120;           // 75% da profundidade (120/160)
+const uint8_t PORTAL_1_Y = 50;            // limite entre as camadas 1 e 2
+const uint8_t PORTAL_2_Y = 94;            // limite entre as camadas 3 e 4
 
 // Flags em portal_flags
 #define PF_PORTAL_1 0x01
@@ -26,20 +26,20 @@ const uint8_t PORTAL_2_Y = 120;           // 75% da profundidade (120/160)
 
 // =============================================================
 // TIPOS DE BLOCO E INVENTARIO
-// 20 tipos coletaveis: indice 0 = carvao, 1..9 = metais, 10..19 = gemas
+// 16 tipos coletaveis: indice 0 = carvao, 1..7 = metais, 8..15 = gemas
 // =============================================================
 enum block_type : uint8_t {
   air = 0, dirt = 1, coal = 2, bedrock = 99,
   ore_copper = 10, ore_bronze, ore_iron, ore_steel, ore_titanium,
-  ore_tungsten, ore_platinum, ore_mithril, ore_adamantine,
-  gem_quartz = 20, gem_amethyst, gem_topaz, gem_opal, gem_aquamarine,
-  gem_sapphire, gem_ruby, gem_emerald, gem_jade, gem_diamond
+  ore_platinum, ore_mithril,
+  gem_quartz = 20, gem_amethyst, gem_topaz, gem_opal,
+  gem_sapphire, gem_ruby, gem_emerald, gem_diamond
 };
 
 #define INV_COAL       0
 #define INV_METAL_BASE 1
-#define INV_GEM_BASE   10
-#define INV_TYPES      20
+#define INV_GEM_BASE   8
+#define INV_TYPES      16
 
 // Upgrades: indices no array upgrades[5]
 #define UP_PICKAXE 0
@@ -49,15 +49,15 @@ enum block_type : uint8_t {
 #define UP_SHIP    4
 #define UP_COUNT   5
 
-// Numero maximo de niveis comprados por upgrade (nivel inicial = 0)
-const uint8_t UP_MAX_PICKAXE = 9;
-const uint8_t UP_MAX_BAG     = 9;
-const uint8_t UP_MAX_OXYGEN  = 9;
+// Numero maximo de niveis comprados por upgrade (nivel inicial = 0, final = 6)
+const uint8_t UP_MAX_PICKAXE = 6;
+const uint8_t UP_MAX_BAG     = 6;
+const uint8_t UP_MAX_OXYGEN  = 6;
 const uint8_t UP_MAX_BOOTS   = 2;
 const uint8_t UP_MAX_SHIP    = 1;
 #define UPGRADE_SHIP_COST 100000UL
 
-// Mascara com os 20 bits de seen_mask (todos os minerios/gemas ja minerados 1x)
+// Mascara com os 16 bits de seen_mask (todos os minerios/gemas ja minerados 1x)
 #define ALL_MINERALS_MASK ((1UL << INV_TYPES) - 1UL)
 
 // =============================================================
@@ -138,22 +138,22 @@ extern const uint16_t inv_sell_price[INV_TYPES] PROGMEM;
 extern const char* const inv_names[INV_TYPES] PROGMEM;
 extern const char* const upg_names[UP_COUNT] PROGMEM;
 
-extern const uint16_t upgrade_cost_pickaxe[9] PROGMEM;
-extern const uint16_t upgrade_cost_bag[9] PROGMEM;
-extern const uint16_t upgrade_cost_oxygen[9] PROGMEM;
+extern const uint16_t upgrade_cost_pickaxe[6] PROGMEM;
+extern const uint16_t upgrade_cost_bag[6] PROGMEM;
+extern const uint16_t upgrade_cost_oxygen[6] PROGMEM;
 extern const uint16_t upgrade_cost_boots[2] PROGMEM;
 
-extern const uint8_t  bag_capacity_table[10] PROGMEM;
-extern const uint16_t oxygen_max_table[10] PROGMEM;
+extern const uint8_t  bag_capacity_table[7] PROGMEM;
+extern const uint16_t oxygen_max_table[7] PROGMEM;
 extern const uint8_t  speed_sub_table[3] PROGMEM;
-extern const uint8_t  pickaxe_power_table[10] PROGMEM;
+extern const uint8_t  pickaxe_power_table[7] PROGMEM;
 
-extern const uint8_t  metal_depths[9] PROGMEM;
-extern const uint8_t  gem_depths[10] PROGMEM;
-extern const uint16_t gem_chance_table[10] PROGMEM;
-extern const uint16_t metal_hardness[9] PROGMEM;
-extern const uint16_t gem_hardness[10] PROGMEM;
-extern const uint16_t dirt_hardness_table[10] PROGMEM;
+extern const uint8_t  metal_depths[7] PROGMEM;
+extern const uint8_t  gem_depths[8] PROGMEM;
+extern const uint16_t gem_chance_table[8] PROGMEM;
+extern const uint16_t metal_hardness[7] PROGMEM;
+extern const uint16_t gem_hardness[8] PROGMEM;
+extern const uint16_t dirt_hardness_table[7] PROGMEM;
 
 // =============================================================
 // FUNCOES INLINE DE INVENTARIO E STATUS DERIVADOS
@@ -184,19 +184,19 @@ inline bool inventory_has_space() {
 
 inline int8_t block_to_inv_index(uint8_t t) {
   if (t == coal) return INV_COAL;
-  if (t >= ore_copper && t <= ore_adamantine) return INV_METAL_BASE + (t - ore_copper);
+  if (t >= ore_copper && t <= ore_mithril) return INV_METAL_BASE + (t - ore_copper);
   if (t >= gem_quartz && t <= gem_diamond) return INV_GEM_BASE + (t - gem_quartz);
   return -1;
 }
 
 // Indices em inventory[] do minerio e da gema exigidos para o proximo nivel do upgrade.
-// Niveis 1..9 de Picareta/Mochila/Oxigenio: metal nivel (1..9 = Copper..Adamantine) e
-// gema (10+nivel-1 -> 10..18 = Quartz..Jade). Requisito verificado via seen_mask.
+// Niveis 1..6: Copper..Platinum e Quartz..Ruby. Mithril/Diamond ficam para a
+// recompensa final e para o requisito de descobrir todos os minerais da nave.
 inline void upgrade_requirements(uint8_t upg_id, uint8_t& ore_inv, uint8_t& gem_inv) {
   if (upg_id == UP_BOOTS) {
     const bool second = (upgrades[UP_BOOTS] != 0);
-    ore_inv = second ? 7 : 3;   // Platinum : Iron
-    gem_inv = second ? 17 : 13; // Emerald  : Opal
+    ore_inv = second ? 6 : 3;                 // Platinum : Iron
+    gem_inv = second ? INV_GEM_BASE + 6 : INV_GEM_BASE + 3; // Emerald : Opal
   } else {
     const uint8_t lvl = (uint8_t)(upgrades[upg_id] + 1);
     ore_inv = lvl;

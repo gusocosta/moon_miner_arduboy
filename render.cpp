@@ -70,7 +70,7 @@ void draw_button_footer(PGM_P lbl1, bool b1_is_b, PGM_P lbl2, bool b2_is_b) {
 
 static const uint8_t* block_sprite(block_type t) {
   if (t == coal) return sp_coal;
-  if (t >= ore_copper && t <= ore_adamantine) {
+  if (t >= ore_copper && t <= ore_mithril) {
     return (const uint8_t*)pgm_read_ptr(&metal_sprites[t - ore_copper]);
   }
   if (t >= gem_quartz && t <= gem_diamond) {
@@ -217,10 +217,11 @@ static void draw_game() {
 }
 
 static void draw_ore_frames() {
+  // 16 minerais em duas fileiras de 8, centralizados acima do balcao
   for (uint8_t i = 0; i < INV_TYPES; i++) {
-    const uint8_t col = i % 10;
-    const uint8_t row = i / 10;
-    const uint8_t x = (uint8_t)(5 + col * 12);
+    const uint8_t col = i % 8;
+    const uint8_t row = i / 8;
+    const uint8_t x = (uint8_t)(17 + col * 12);
     const uint8_t y = (uint8_t)(11 + row * 12);
 
     arduboy.drawRect(x, y, 10, 10, WHITE);
@@ -514,16 +515,15 @@ void draw_shop() {
   }
   name_buf[nlen] = '\0';
 
-  // Nome + nivel atual ("lvl 1".., virando "lvl max" ao atingir o nivel maximo de 9)
+  // Nome + nivel ATUAL do equipamento (0..6); nunca o nivel que sera comprado.
   char full_name[24];
   strcpy(full_name, name_buf);
   if (cur != UP_SHIP) {
     strcat_P(full_name, PSTR(" lvl "));
-    const uint8_t lvl_num = (uint8_t)(upgrades[cur] + 1);
-    if (lvl_num >= shop_max_level(cur)) {
+    if (upgrades[cur] >= shop_max_level(cur)) {
       strcat_P(full_name, PSTR("max"));
     } else {
-      u16_to_str(lvl_num, full_name + strlen(full_name));
+      u16_to_str(upgrades[cur], full_name + strlen(full_name));
     }
   }
   const uint8_t full_len = (uint8_t)strlen(full_name);

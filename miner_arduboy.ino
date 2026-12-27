@@ -14,10 +14,10 @@
 // =============================================================
 // GLOBAIS DO JOGO
 // =============================================================
-// CHEAT DE TESTE: true = ao iniciar a partida comeca com $1.000.000 e todos os 20
+// CHEAT DE TESTE: true = ao iniciar a partida comeca com $1.000.000 e todos os 16
 // minerais/gemas ja descobertos (permite comprar Fix Ship direto e testar o final).
 // Volte para false no build normal de jogo.
-const bool CHEAT_TEST_FINAL = true;
+const bool CHEAT_TEST_FINAL = false;
 
 Arduboy2 arduboy;
 
@@ -93,7 +93,7 @@ void start_new_game() {
   reset_progress();
   if (CHEAT_TEST_FINAL) {
     player_coins = 1000000UL;      // $1.000.000
-    seen_mask = ALL_MINERALS_MASK; // todos os 20 tipos de minerio/gema ja coletados
+    seen_mask = ALL_MINERALS_MASK; // todos os 16 tipos de minerio/gema ja coletados
   }
   world_set_seed(new_random_seed());
   miner.oxygen = max_oxygen_value();
@@ -389,9 +389,8 @@ void loop() {
       if (gy == PORTAL_2_Y) portal_flags |= PF_PORTAL_2;
     }
 
-    // Oxigenio: perda 10% mais rapida no nivel 1 (1 unidade / 909 ms) e 30% mais rapida
-    // no nivel 9/maximo (1 unidade / 769 ms), variacao proporcional nos niveis intermediarios.
-    // Taxa = (99 + 2*u)/90 unidades/s -> intervalo em ms = 90000 / (99 + 2*u).
+    // Oxigenio: taxa = (99 + 2*u)/90 unidades/s. As sete capacidades foram
+    // calibradas nas simulacoes para rotas de 90% da mochila + retorno.
     const uint32_t o2_interval = 90000UL / (99UL + 2UL * upgrades[UP_OXYGEN]);
     const uint32_t now = millis();
     if (now - last_oxygen_tick >= o2_interval) {
