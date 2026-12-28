@@ -289,7 +289,9 @@ static void draw_press_a_prompt(int16_t y, const __FlashStringHelper* tail) {
 
 static void draw_title() {
   arduboy.clear();
-  SpritesB::drawSelfMasked(44, 14, sp_logo, 0);
+  SpritesB::drawSelfMasked(69, 0, sp_prologue_2, 0); // lua 59x35 no canto superior direito
+  SpritesB::drawErase(43, 23, sp_logo_outline, 0);  // contorno preto recorta o fundo da lua
+  SpritesB::drawSelfMasked(44, 24, sp_logo, 0);      // logo Moon Miner 40x24 centralizado
   draw_press_a_prompt(56, F("to start")); // linha inferior (y = 56..63)
 }
 
