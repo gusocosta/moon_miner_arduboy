@@ -38,6 +38,7 @@ void draw_button_footer(PGM_P lbl1, bool b1_is_b, PGM_P lbl2, bool b2_is_b);
 // Sprite 8x8 de um item do inventario (para linhas de inventario/venda)
 void draw_inv_row_sprite(int16_t x, int16_t y, uint8_t inv_idx, bool inverted);
 void update_camera();
+bool player_in_entry_zone(); // mesma hitbox usada pela interacao de entrada/portais com A
 
 // Acoes de fluxo (miner_arduboy.ino)
 void reset_progress();

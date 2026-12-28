@@ -133,13 +133,16 @@ block_type get_generated_block(uint8_t x, uint8_t y) {
 
   const uint32_t hb = hash_coord(x, y, map_seed ^ 0xA511E9B3UL);
 
-  // GEMAS: chance de 1,2% a 1,8% por bloco dentro da faixa de cada gema
-  for (int8_t i = 7; i >= 0; i--) {
-    if (y >= pgm_read_byte(&gem_depths[i])) {
-      if ((uint16_t)(hb >> 16) < pgm_read_word(&gem_chance_table[i])) {
-        return (block_type)(gem_quartz + i);
-      }
-      break;
+  // GEMAS: faixas amplas podem se sobrepor. Um unico sorteio e repartido
+  // cumulativamente entre as gemas elegiveis; as probabilidades sao compensadas
+  // para manter a quantidade de cada tipo praticamente igual a anterior.
+  {
+    const uint16_t gem_roll = (uint16_t)(hb >> 16);
+    uint16_t cumulative = 0;
+    for (uint8_t i = 0; i < 8; i++) {
+      if (y < pgm_read_byte(&gem_depths[i]) || y > pgm_read_byte(&gem_max_depths[i])) continue;
+      cumulative += pgm_read_word(&gem_chance_table[i]);
+      if (gem_roll < cumulative) return (block_type)(gem_quartz + i);
     }
   }
 

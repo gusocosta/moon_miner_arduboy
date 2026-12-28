@@ -168,6 +168,17 @@ static void step_axis(uint16_t& cur, uint16_t target, uint16_t step) {
   }
 }
 
+bool player_in_entry_zone() {
+  const uint8_t gx = (uint8_t)(miner.x >> 6);
+  const uint8_t gy = (uint8_t)(miner.y >> 6);
+  if (gy == 4) {
+    return gx >= (uint8_t)(PORTAL_X - 4) && gx <= (uint8_t)(PORTAL_X + 4);
+  }
+  if (gx < (uint8_t)(PORTAL_X - 1) || gx > (uint8_t)(PORTAL_X + 1)) return false;
+  if (gy >= (uint8_t)(PORTAL_1_Y - 1) && gy <= (uint8_t)(PORTAL_1_Y + 1)) return true;
+  return gy >= (uint8_t)(PORTAL_2_Y - 1) && gy <= (uint8_t)(PORTAL_2_Y + 1);
+}
+
 static void update_gameplay() {
   miner.shake_x = 0;
   miner.shake_y = 0;
@@ -182,24 +193,21 @@ static void update_gameplay() {
   const uint8_t gx = (uint8_t)(miner.x >> 6); // 64 subpixels = 1 bloco
   const uint8_t gy = (uint8_t)(miner.y >> 6);
 
-  // A interage com entrada da base ou portais fisicos
-  if (arduboy.justPressed(A_BUTTON)) {
+  // A interage com entrada da base ou portais fisicos, na mesma hitbox do aviso HUD
+  if (arduboy.justPressed(A_BUTTON) && player_in_entry_zone()) {
     if (gy == 4) {
-      if (gx >= (uint8_t)(PORTAL_X - 4) && gx <= (uint8_t)(PORTAL_X + 4)) {
-        go_to_base();
-        return;
-      }
-    } else if (gx >= (uint8_t)(PORTAL_X - 1) && gx <= (uint8_t)(PORTAL_X + 1)) {
-      if (gy >= (uint8_t)(PORTAL_1_Y - 1) && gy <= (uint8_t)(PORTAL_1_Y + 1)) {
-        portal_flags |= PF_PORTAL_1;
-        go_to_base();
-        return;
-      }
-      if (gy >= (uint8_t)(PORTAL_2_Y - 1) && gy <= (uint8_t)(PORTAL_2_Y + 1)) {
-        portal_flags |= PF_PORTAL_2;
-        go_to_base();
-        return;
-      }
+      go_to_base();
+      return;
+    }
+    if (gy >= (uint8_t)(PORTAL_1_Y - 1) && gy <= (uint8_t)(PORTAL_1_Y + 1)) {
+      portal_flags |= PF_PORTAL_1;
+      go_to_base();
+      return;
+    }
+    if (gy >= (uint8_t)(PORTAL_2_Y - 1) && gy <= (uint8_t)(PORTAL_2_Y + 1)) {
+      portal_flags |= PF_PORTAL_2;
+      go_to_base();
+      return;
     }
   }
 

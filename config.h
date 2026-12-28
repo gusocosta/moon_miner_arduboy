@@ -149,7 +149,8 @@ extern const uint8_t  speed_sub_table[3] PROGMEM;
 extern const uint8_t  pickaxe_power_table[7] PROGMEM;
 
 extern const uint8_t  metal_depths[7] PROGMEM;
-extern const uint8_t  gem_depths[8] PROGMEM;
+extern const uint8_t  gem_depths[8] PROGMEM;     // inicio da faixa (minimo)
+extern const uint8_t  gem_max_depths[8] PROGMEM; // fim da faixa (inclusivo)
 extern const uint16_t gem_chance_table[8] PROGMEM;
 extern const uint16_t metal_hardness[7] PROGMEM;
 extern const uint16_t gem_hardness[8] PROGMEM;

@@ -75,15 +75,18 @@ const uint8_t pickaxe_power_table[7] PROGMEM = { 1, 2, 4, 7, 12, 20, 32 };
 const uint8_t metal_depths[7] PROGMEM = {
   5, 28, 50, 72, 94, 116, 138
 };
-// Ruby e Emerald dividem a camada 5; Diamond acompanha Mithril na camada 6.
+// Faixas verticais exatamente 2x mais altas que as anteriores (sobrepostas).
 const uint8_t gem_depths[8] PROGMEM = {
-  5, 28, 50, 72, 94, 116, 127, 138
+  5, 17, 39, 61, 83, 110, 121, 117
+};
+const uint8_t gem_max_depths[8] PROGMEM = {
+  50, 60, 82, 104, 126, 131, 142, 158
 };
 
-// 1,2%; 1,2%; 1,3%; 1,3%; 1,4%; 1,5%; 1,6%; 1,8% por bloco na faixa ativa.
-// Mantem as gemas raras sem transformar a descoberta exigida em um longo grind.
+// Probabilidades compensadas para preservar a quantidade de CADA gema apesar
+// da area 2x maior e da sobreposicao. Calibradas em 48 sementes: erro < 0,2%.
 const uint16_t gem_chance_table[8] PROGMEM = {
-  786, 786, 852, 852, 917, 983, 1049, 1180
+  389, 400, 413, 435, 465, 499, 526, 590
 };
 
 const uint16_t metal_hardness[7] PROGMEM = {

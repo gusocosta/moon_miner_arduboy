@@ -123,10 +123,18 @@ static void draw_hud() {
   if (ox_fill > 53) ox_fill = 53;
   if (ox_fill > 0) arduboy.fillRect(71, 1, (uint8_t)ox_fill, 3, WHITE);
 
-  // Aviso discreto de mochila cheia, centralizado na tela ("FULL" = 15 px)
-  if (!inventory_has_space()) {
-    arduboy.fillRect(54, 7, 20, 6, BLACK);
-    drawText3x3_P(57, 8, PSTR("FULL"));
+  // Faixa central de avisos: A to Enter > Oxygen Low > Full.
+  // O preenchimento apaga avisos anteriores antes de desenhar o atual.
+  if (player_in_entry_zone()) {
+    arduboy.fillRect(40, 6, 48, 10, BLACK);
+    SpritesB::drawSelfMasked(43, 7, sp_bt_a, 0); // grupo de 42 px, centro ~64
+    drawText3x3_P(54, 10, PSTR("to Enter"));    // texto verticalmente centrado no icone
+  } else if (miner.oxygen * 5UL <= max_oxygen_value()) {
+    arduboy.fillRect(40, 6, 48, 10, BLACK);
+    drawText3x3_P(44, 10, PSTR("Oxygen Low")); // 39 px, centro ~64
+  } else if (!inventory_has_space()) {
+    arduboy.fillRect(40, 6, 48, 10, BLACK);
+    drawText3x3_P(56, 10, PSTR("FULL"));       // 15 px, centro ~64
   }
 }
 
