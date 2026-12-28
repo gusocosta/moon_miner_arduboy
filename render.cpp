@@ -289,7 +289,20 @@ static void draw_press_a_prompt(int16_t y, const __FlashStringHelper* tail) {
 
 static void draw_title() {
   arduboy.clear();
-  SpritesB::drawSelfMasked(69, 0, sp_prologue_2, 0); // lua 59x35 no canto superior direito
+
+  // Cinco estrelas fixas no fundo, todas acima do rodape (y < 56)
+  arduboy.drawPixel(29, 7, WHITE);
+  arduboy.drawPixel(115, 40, WHITE);
+  arduboy.drawPixel(122, 20, WHITE);
+  arduboy.drawPixel(28, 48, WHITE);
+  // Estrela em '+' do lado esquerdo, centrada em (12,18): 010 / 111 / 010
+  arduboy.drawPixel(12, 17, WHITE);
+  arduboy.drawPixel(11, 18, WHITE);
+  arduboy.drawPixel(12, 18, WHITE);
+  arduboy.drawPixel(13, 18, WHITE);
+  arduboy.drawPixel(12, 19, WHITE);
+
+  SpritesB::drawSelfMasked(50, 0, sp_prologue_2, 0); // lua 59x35 no canto superior direito
   SpritesB::drawErase(43, 23, sp_logo_outline, 0);  // contorno preto recorta o fundo da lua
   SpritesB::drawSelfMasked(44, 24, sp_logo, 0);      // logo Moon Miner 40x24 centralizado
   draw_press_a_prompt(56, F("to start")); // linha inferior (y = 56..63)
