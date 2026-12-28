@@ -1,0 +1,16 @@
+# Build artifacts (recompilaveis)
+*.hex
+!dist/*.hex
+*.elf
+*.bin
+*.map
+*.o
+*.a
+*.d
+build/
+.build/
+
+# Editor e sistema
+.vscode/
+__pycache__/
+Thumbs.db

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon Miner — Play Online (Arduboy)</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0d10; --panel: #17171c; --border: #2c2c35; --fg: #f2f2f2; --muted: #9b9ba6; --accent: #ffd166; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: radial-gradient(circle at 50% 0%, #1b1b24 0%, var(--bg) 60%);
+    color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 14px 32px;
+  }
+  header { width: 100%; max-width: 1060px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  h1 { margin: 0; font-size: clamp(22px, 4vw, 32px); letter-spacing: 2px; }
+  h1 span { color: var(--muted); font-size: 0.55em; letter-spacing: 1px; font-weight: normal; margin-left: 8px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  a.btn {
+    color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 12px; text-decoration: none; font-size: 13px;
+  }
+  a.btn:hover { border-color: var(--accent); color: var(--accent); }
+  a.btn.primary { background: var(--accent); color: #141414; border-color: var(--accent); font-weight: bold; }
+  .stage {
+    width: 100%; max-width: 1060px; aspect-ratio: 2 / 1; max-height: 76vh;
+    border: 2px solid var(--border); border-radius: 10px; overflow: hidden; background: #111114;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .cards { width: 100%; max-width: 1060px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; }
+  .card p, .card ul { margin: 0; font-size: 13px; line-height: 1.65; color: #d0d0d8; }
+  .card ul { padding-left: 18px; }
+  kbd { background: #2a2a33; border: 1px solid #44444f; border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; font-size: 12px; color: #fff; }
+  footer { margin-top: 20px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>MOON MINER <span>for Arduboy</span></h1>
+    <nav>
+      <a class="btn primary" href="moon-miner.hex" download>Download .hex</a>
+      <a class="btn" href="player/index.html" target="_blank" rel="noopener">Open player full page ↗</a>
+      <a class="btn" href="https://github.com/gusocosta/moon_miner_arduboy">GitHub Repository</a>
+    </nav>
+  </header>
+
+  <div class="stage">
+    <iframe src="player/index.html" title="Moon Miner Arduboy Emulator" allow="gamepad; fullscreen; autoplay"></iframe>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h2>Controls</h2>
+      <ul>
+        <li><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> D-pad (move / hold to mine)</li>
+        <li><kbd>Z</kbd> or <kbd>A</kbd> — Button A (start / interact / buy)</li>
+        <li><kbd>X</kbd> or <kbd>S</kbd> — Button B (bag / back)</li>
+        <li>Touch buttons appear automatically on mobile. Gamepads are supported too.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Goal</h2>
+      <p>Your ship is stranded on an uncharted moon. Dig for ore and gems, watch your oxygen, sell your haul at the outpost and upgrade your gear. Earn <strong>$30,000</strong>, discover all <strong>16 minerals &amp; gems</strong>, and buy <strong>Fix Ship</strong> to escape!</p>
+    </div>
+    <div class="card">
+      <h2>Tips</h2>
+      <ul>
+        <li>Click the screen once if keyboard input doesn't respond.</li>
+        <li>Return to the ship surface entrance and press <kbd>A</kbd> before oxygen runs out.</li>
+        <li>Reaching depths 50 and 94 unlocks deep portals in your base.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    Runs 100% in your browser via <a href="https://github.com/tiberiusbrown/Ardens" target="_blank" rel="noopener">Ardens</a> (MIT License), an AVR/Arduboy emulator compiled to WebAssembly.<br>
+    Licensed under the <a href="https://github.com/gusocosta/moon_miner_arduboy/blob/main/LICENSE" target="_blank" rel="noopener">GNU GPL v3.0</a>.
+  </footer>
+</body>
+</html>

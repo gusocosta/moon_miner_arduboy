@@ -1,0 +1,84 @@
+name: Build, Release & Pages
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install AVR core and Arduboy2 library
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr@1.8.6
+          arduino-cli lib install "Arduboy2@6.0.0"
+
+      - name: Compile Moon Miner (ATmega32u4)
+        run: |
+          arduino-cli compile \
+            --fqbn arduino:avr:leonardo \
+            --output-dir build/hex \
+            .
+          HEX_FILE=$(find build/hex -maxdepth 1 -name '*.ino.hex' | head -n 1)
+          echo "Compiled HEX: $HEX_FILE"
+          mkdir -p out
+          cp "$HEX_FILE" out/moon_miner.hex
+
+      - name: Download Ardens web player (pinned v0.25.16)
+        run: |
+          mkdir -p site/player
+          curl -fsSL https://tiberiusbrown.github.io/Ardens/v0.25.16/ArdensPlayer.js -o site/player/ArdensPlayer.js
+          curl -fsSL https://tiberiusbrown.github.io/Ardens/v0.25.16/ArdensPlayer.wasm -o site/player/ArdensPlayer.wasm
+          cp docs/index.html site/index.html
+          cp docs/player/index.html site/player/index.html
+          cp out/moon_miner.hex site/moon-miner.hex
+          touch site/.nojekyll
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publish compiled .hex to a GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" out/moon_miner.hex \
+            --repo "${{ github.repository }}" \
+            --title "Moon Miner ${GITHUB_REF_NAME}" \
+            --generate-notes || \
+          gh release upload "${GITHUB_REF_NAME}" out/moon_miner.hex \
+            --repo "${{ github.repository }}" --clobber
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
