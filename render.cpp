@@ -382,23 +382,25 @@ static void draw_win() {
 // slide 3 = passos 3 e 4 (sub-pagina), slide 4 = passo 5.
 static const char pr_0_0[] PROGMEM = "During my mission to";
 static const char pr_0_1[] PROGMEM = "explore the galaxy,";
-static const char pr_0_2[] PROGMEM = "my ship sustained";
-static const char pr_0_3[] PROGMEM = "severe damage.";
+static const char pr_0_2[] PROGMEM = "my ship took";
+static const char pr_0_3[] PROGMEM = "critical damage.";
 
 static const char pr_1_0[] PROGMEM = "With great effort,";
 static const char pr_1_1[] PROGMEM = "my scanners located";
-static const char pr_1_2[] PROGMEM = "this strange,";
-static const char pr_1_3[] PROGMEM = "resource-rich moon.";
+static const char pr_1_2[] PROGMEM = "this unmapped, rich";
+static const char pr_1_3[] PROGMEM = "moon.";
 
+// Terceira frase, sub-pagina 1: termina exatamente em "outpost,"
 static const char pr_2_0[] PROGMEM = "I believe that by";
-static const char pr_2_1[] PROGMEM = "selling these";
-static const char pr_2_2[] PROGMEM = "resources to the";
-static const char pr_2_3[] PROGMEM = "local community, I";
+static const char pr_2_1[] PROGMEM = "trading these raw";
+static const char pr_2_2[] PROGMEM = "resources with the";
+static const char pr_2_3[] PROGMEM = "outpost,";
 
-static const char pr_3_0[] PROGMEM = "can raise the funds";
-static const char pr_3_1[] PROGMEM = "needed to repair my";
-static const char pr_3_2[] PROGMEM = "ship and continue my";
-static const char pr_3_3[] PROGMEM = "journey.";
+// Sub-pagina 2: comeca com "I can raise"
+static const char pr_3_0[] PROGMEM = "I can raise the";
+static const char pr_3_1[] PROGMEM = "funds needed to";
+static const char pr_3_2[] PROGMEM = "repair my ship and";
+static const char pr_3_3[] PROGMEM = "continue my journey.";
 
 static const char pr_4_0[] PROGMEM = "May luck be on my";
 static const char pr_4_1[] PROGMEM = "side.";
