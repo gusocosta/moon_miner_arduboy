@@ -11,22 +11,6 @@ Your ship took critical damage on an exploration mission. With no way to call fo
   <img src="docs/assets/gameplay.gif" alt="Moon Miner gameplay" width="512">
 </p>
 
-## ▶ Play in the Browser
-
-GitHub does not allow live `<iframe>` emulators inside `README.md` files, so there are two ways to play online:
-
-1. **GitHub Pages (embedded player, no third-party proxy):** **[Play Moon Miner here](https://gusocosta.github.io/moon_miner_arduboy/)**. The game runs right on the page via the [Ardens](https://github.com/tiberiusbrown/Ardens) WebAssembly emulator, with keyboard, gamepad and mobile touch support. A **Download `.hex`** button is included on the page.
-2. **Instant link (works without waiting for Pages):** open the ROM directly in the hosted [Ardens minimal player](https://tiberiusbrown.github.io/Ardens/player.html?file=https://raw.githubusercontent.com/gusocosta/moon_miner_arduboy/main/dist/moon_miner.hex).
-
-### Enabling GitHub Pages (one-time setup)
-
-This repo includes `.github/workflows/pages.yml`, which compiles the sketch from source and publishes the playable site automatically on every push to `main`.
-
-- Go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-- Run the workflow once from the **Actions** tab (**Build, Release & Pages → Run workflow**) or push a new commit.
-- The game will be live at `https://gusocosta.github.io/moon_miner_arduboy/`.
-- Bonus: pushing a tag starting with `v` (for example `git tag v1.0.0 && git push origin v1.0.0`) automatically builds and attaches a fresh `moon_miner.hex` to a GitHub Release.
-
 ## Screenshots
 
 | Outpost / Base | Digging deep |
