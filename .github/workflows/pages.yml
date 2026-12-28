@@ -33,10 +33,14 @@ jobs:
 
       - name: Compile Moon Miner (ATmega32u4)
         run: |
+          # Arduino CLI requires the sketch folder name to match the main .ino file
+          SKETCH_DIR="$RUNNER_TEMP/miner_arduboy"
+          mkdir -p "$SKETCH_DIR"
+          cp ./*.ino ./*.cpp ./*.h "$SKETCH_DIR/"
           arduino-cli compile \
             --fqbn arduino:avr:leonardo \
             --output-dir build/hex \
-            .
+            "$SKETCH_DIR"
           HEX_FILE=$(find build/hex -maxdepth 1 -name '*.ino.hex' | head -n 1)
           echo "Compiled HEX: $HEX_FILE"
           mkdir -p out
