@@ -2,7 +2,7 @@
 
 A procedural mining and exploration game for the **Arduboy** (ATmega32u4, 128×64 1-bit OLED).
 
-[![Play in Browser](https://img.shields.io/badge/▶_Play_in_Browser-GitHub_Pages-brightgreen?style=for-the-badge)](https://gusocosta.github.io/moon_miner_arduboy/)
+[![Play in Browser](https://img.shields.io/badge/▶_Play_in_Browser-Arduboy_Forum-brightgreen?style=for-the-badge)](https://community.arduboy.com/t/moon-miner/14213)
 [![Download .hex](https://img.shields.io/badge/Download_.hex-flash_to_Arduboy-blue?style=for-the-badge)](https://github.com/gusocosta/moon_miner_arduboy/raw/main/dist/moon_miner.hex)
 
 Your ship took critical damage on an exploration mission. With no way to call for help, your scanners lock onto an uncharted, mineral-rich moon. Mine ore and gems, trade them at the outpost, upgrade your equipment, and raise enough money to repair your ship and continue your journey.
@@ -10,6 +10,14 @@ Your ship took critical damage on an exploration mission. With no way to call fo
 <p align="center">
   <img src="docs/assets/moon-miner.gif" alt="Moon Miner gameplay" width="512">
 </p>
+
+## ▶ Play in Browser
+
+Play **Moon Miner** right in your browser with the embedded Ardens emulator on the official Arduboy community forum:
+
+**[▶ Play Moon Miner on the Arduboy Forum](https://community.arduboy.com/t/moon-miner/14213)**
+
+Click the emulator screen to focus, then use **Arrow keys** (D-pad), **Z** / **A** (Button A) and **X** / **S** (Button B).
 
 ## Screenshots
 
