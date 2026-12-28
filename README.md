@@ -8,7 +8,7 @@ A procedural mining and exploration game for the **Arduboy** (ATmega32u4, 128×6
 Your ship took critical damage on an exploration mission. With no way to call for help, your scanners lock onto an uncharted, mineral-rich moon. Mine ore and gems, trade them at the outpost, upgrade your equipment, and raise enough money to repair your ship and continue your journey.
 
 <p align="center">
-  <img src="docs/assets/gameplay.gif" alt="Moon Miner gameplay" width="512">
+  <img src="docs/assets/moon-miner.gif" alt="Moon Miner gameplay" width="512">
 </p>
 
 ## Screenshots
@@ -110,6 +110,6 @@ arduino-cli compile --fqbn arduino:avr:leonardo --upload -p COM3 .
 
 ## License
 
-Licensed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE).
+Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
 
 The browser emulator uses [Ardens](https://github.com/tiberiusbrown/Ardens) by Peter "Tiberius" Brown (MIT License).
